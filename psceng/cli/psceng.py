@@ -288,8 +288,11 @@ def copy_runtime(out_dir, target):
 def export(project_path, target, out_dir):
     if target not in TARGETS:
         raise PsEngError(f"alvo inválido: {target}")
-    with open(project_path, encoding="utf-8") as fh:
-        project = json.load(fh)
+    try:
+        with open(project_path, encoding="utf-8") as fh:
+            project = json.load(fh)
+    except (OSError, json.JSONDecodeError) as e:
+        raise PsEngError(f"não consegui ler o projeto: {e}")
     if project.get("format") != "psceng-project":
         raise PsEngError("arquivo não é um projeto PsEng (format != psceng-project)")
     width, height, _ = TARGETS[target]
