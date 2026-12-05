@@ -1,0 +1,22 @@
+{
+  "format": "psceng-project",
+  "version": 1,
+  "name": "PsEng Demo",
+  "mainScene": "main",
+  "scenes": {
+    "main": {
+      "clearColor": "#1B2030",
+      "nodes": [
+        {"id": "world", "name": "World", "type": "node", "parent": null, "pos": [0,0,0], "rot": [0,0,0], "scale": [1,1,1]},
+        {"id": "cam", "name": "Camera3D", "type": "camera3d", "parent": "world", "pos": [0, 3, 6], "rot": [-25, 0, 0], "scale": [1,1,1], "fov": 60},
+        {"id": "floor", "name": "Floor", "type": "mesh3d", "shape": "plane", "parent": "world", "pos": [0,-0.5,0], "rot": [0,0,0], "scale": [10,1,10], "color": "#3A6B4F"},
+        {"id": "player", "name": "Player", "type": "mesh3d", "shape": "cube", "parent": "world", "pos": [0,0,0], "rot": [0,25,0], "scale": [1,1,1], "color": "#E0A030", "controllable": true},
+        {"id": "crate", "name": "Crate", "type": "mesh3d", "shape": "cube", "parent": "world", "pos": [2.5,0,-1.5], "rot": [0,0,0], "scale": [1.2,1.2,1.2], "color": "#8A5A3C"},
+        {"id": "pillar", "name": "Pillar", "type": "mesh3d", "shape": "cube", "parent": "world", "pos": [-2.2,0.8,-2.5], "rot": [0,0,0], "scale": [0.8,2.6,0.8], "color": "#7A88B0"},
+        {"id": "hud_cam", "name": "Camera2D", "type": "camera2d", "parent": null, "pos": [0,0,0], "rot": [0,0,0], "scale": [1,1,1]},
+        {"id": "hud_bar", "name": "HealthBar", "type": "rect2d", "parent": null, "pos": [-200,-115,0], "rot": [0,0,0], "scale": [1,1,1], "size": [160,12], "color": "#40D070"},
+        {"id": "hud_panel", "name": "Panel", "type": "rect2d", "parent": null, "pos": [185,110,0], "rot": [0,0,0], "scale": [1,1,1], "size": [70,40], "color": "#202838"}
+      ]
+    }
+  }
+}

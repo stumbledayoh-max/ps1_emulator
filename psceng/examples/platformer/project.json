@@ -1,0 +1,196 @@
+{
+  "format": "psceng-project",
+  "version": 1,
+  "name": "PsEng Platformer",
+  "mainScene": "main",
+  "assets": {
+    "hero": "assets/hero_run.png",
+    "tiles": "assets/tiles.png"
+  },
+  "scenes": {
+    "main": {
+      "clearColor": "#7EC8F0",
+      "nodes": [
+        {
+          "id": "cam",
+          "name": "Camera2D",
+          "type": "camera2d",
+          "parent": null,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "controllable": true
+        },
+        {
+          "id": "ground_map",
+          "name": "GroundMap",
+          "type": "tilemap2d",
+          "parent": null,
+          "pos": [
+            -600,
+            94,
+            0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "texture": "tiles",
+          "tile": 16,
+          "map": "000000000000000000000000000000000000000000000000000000000000000000000000000\n111111111111111111111111111111111111111111111111111111111111111111111111111",
+          "color": "#FFFFFF"
+        },
+        {
+          "id": "plat_a_map",
+          "name": "PlatformAMap",
+          "type": "tilemap2d",
+          "parent": null,
+          "pos": [
+            -180,
+            32,
+            0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "texture": "tiles",
+          "tile": 16,
+          "map": "00000000",
+          "color": "#FFFFFF"
+        },
+        {
+          "id": "plat_b",
+          "name": "PlatformB",
+          "type": "body2d",
+          "body": "static",
+          "parent": null,
+          "pos": [
+            100,
+            -10,
+            0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "size": [
+            110,
+            16
+          ]
+        },
+        {
+          "id": "plat_b_gfx",
+          "name": "PlatformBSprite",
+          "type": "sprite2d",
+          "texture": "tiles",
+          "parent": "plat_b",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "size": [
+            110,
+            16
+          ],
+          "color": "#FFFFFF",
+          "frames": 2,
+          "fps": 0
+        },
+        {
+          "id": "player",
+          "name": "Player",
+          "type": "body2d",
+          "body": "dynamic",
+          "parent": null,
+          "pos": [
+            -200,
+            60,
+            0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "size": [
+            18,
+            18
+          ],
+          "controllable": true
+        },
+        {
+          "id": "player_gfx",
+          "name": "PlayerSprite",
+          "type": "sprite2d",
+          "texture": "hero",
+          "parent": "player",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "color": "#FFFFFF",
+          "frames": 4,
+          "fps": 8
+        }
+      ]
+    }
+  }
+}
