@@ -37,5 +37,17 @@ for f in "$WORK"/ps2/*.c; do
     || { fails=$((fails+1)); echo "PS2 ERRO: $(basename "$f")"; head -5 "$WORK/err.txt"; }
 done
 
-if [ "$fails" -ne 0 ]; then echo "SDK headers: $fails arquivo(s) com erro"; exit 1; fi
-echo "SDK headers: todos os arquivos de PSP e PS2 compilam contra os headers oficiais"
+# Makefiles: dry-run (make -n) confere includes e regras contra o SDK real, sem toolchain.
+# O PSPSDK é simulado com lib/build.mak do repositório do pspsdk (psp-config não existe aqui).
+FAKE_PSP="$WORK/fake-pspsdk"
+mkdir -p "$FAKE_PSP/lib"
+cp "$PSPSDK_DIR/src/base/build.mak" "$FAKE_PSP/lib/build.mak"
+if ! make -s -n -C "$WORK/psp" PSPSDK="$FAKE_PSP" >"$WORK/make_psp.txt" 2>&1; then
+  fails=$((fails+1)); echo "PSP Makefile (dry-run) ERRO:"; tail -5 "$WORK/make_psp.txt"
+fi
+if ! make -s -n -C "$WORK/ps2" PS2SDK="$PS2SDK_DIR" >"$WORK/make_ps2.txt" 2>&1; then
+  fails=$((fails+1)); echo "PS2 Makefile (dry-run) ERRO:"; tail -5 "$WORK/make_ps2.txt"
+fi
+
+if [ "$fails" -ne 0 ]; then echo "SDK headers/Makefiles: $fails erro(s)"; exit 1; fi
+echo "SDK headers e Makefiles: OK (PSP e PS2)"

@@ -408,11 +408,12 @@ INCDIR = .
 CFLAGS = -O2 -G0 -Wall -Wno-unused-parameter
 CXXFLAGS = $(CFLAGS) -fno-exceptions -fno-rtti
 ASFLAGS = $(CFLAGS)
-BUILD_PRX = 1
+# EBOOT direto a partir do ELF (sem PRX): caminho mais simples e estável
+BUILD_PRX = 0
 PSP_EBOOT_TITLE = {title}
 PSP_EBOOT = EBOOT.PBP
 PSPSDK = $(shell psp-config --pspsdk-path)
-LIBS = -lpspctrl -lpspdisplay -lpspdebug -lpspgu
+LIBS = -lpspgu -lpspctrl -lpspdisplay -lpspdebug -lm
 include $(PSPSDK)/lib/build.mak
 """
 
@@ -422,8 +423,14 @@ EE_OBJS = pseng_core.o {plat} game_data.o
 EE_INCS += -I.
 EE_CFLAGS += -O2 -Wall -Wno-unused-parameter
 EE_LIBS = -lgskit -ldmakit -lpad -lc -lm
+# O PS2SDK atual instala Makefile.*_sample; versões antigas usavam Makefile.* sem sufixo.
+ifneq ($(wildcard $(PS2SDK)/samples/Makefile.pref_sample),)
+include $(PS2SDK)/samples/Makefile.pref_sample
+include $(PS2SDK)/samples/Makefile.eeglobal_sample
+else
 include $(PS2SDK)/samples/Makefile.pref
 include $(PS2SDK)/samples/Makefile.eeglobal
+endif
 """
 
 
