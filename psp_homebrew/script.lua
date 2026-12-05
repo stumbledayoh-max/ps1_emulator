@@ -15,10 +15,9 @@
 --   * Menu completo de Configuracoes do Sistema PS5 (Triangulo ou engrenagem)
 -- ============================================================================
 
-os.cpu(333)
-if screen.bilinear then screen.bilinear(1) end
-if buttons.homepopup then buttons.homepopup(1) end
-if buttons.analogtodpad then buttons.analogtodpad(40) end
+if os.cpu then pcall(os.cpu, 333) end
+if screen.bilinear then pcall(screen.bilinear, 1) end
+if buttons.analogtodpad then pcall(buttons.analogtodpad, 40) end
 
 -- Paleta oficial da UI do PS5
 local C_WHITE      = color.new(255, 255, 255)
@@ -404,10 +403,23 @@ local function printCenter(cx, y, str, scale, col)
     printTxt(math.floor(cx - w * 0.5), y, str, scale, col)
 end
 
+local function drawOutline(x, y, w, h, col)
+    if draw.framerect then
+        draw.framerect(x, y, w, h, col)
+    elseif draw.rect then
+        draw.rect(x, y, w, h, col)
+    else
+        draw.fillrect(x, y, w, 1, col)
+        draw.fillrect(x, y + h - 1, w, 1, col)
+        draw.fillrect(x, y, 1, h, col)
+        draw.fillrect(x + w - 1, y, 1, h, col)
+    end
+end
+
 local function drawBox(x, y, w, h, fillCol, borderCol)
     draw.fillrect(x, y, w, h, fillCol)
     if borderCol then
-        draw.rect(x, y, w, h, borderCol)
+        drawOutline(x, y, w, h, borderCol)
     end
 end
 
@@ -587,7 +599,7 @@ local function renderCarousel(list, selIdx)
             if isSel then
                 local bCol = (focusZone == "CAROUSEL" and not ccOpen) and C_WHITE or C_PS_GLOW
                 drawBox(curX - 3, y - 3, sz + 6, sz + 6, color.new(255, 255, 255, 32), bCol)
-                draw.rect(curX - 2, y - 2, sz + 4, sz + 4, bCol)
+                drawOutline(curX - 2, y - 2, sz + 4, sz + 4, bCol)
             end
 
             local icImg = getImg("assets/" .. item.icon .. (isSel and "_lg.png" or "_sm.png"))

@@ -6,8 +6,8 @@ Homebrew nativo para **Sony PlayStation Portable (PSP / PPSSPP)** que reproduz f
 
 ## Download Direto da ISO
 
-- **ISO na raiz do repositório:** [`PS5_Dashboard_PSP.iso`](./PS5_Dashboard_PSP.iso) (`7.1 MB`) — pronta para abrir direto no **PPSSPP** (PC, Android ou iOS) ou copiar para `ms0:/ISO/` no PSP desbloqueado.
-- **Pacote Homebrew (`EBOOT.PBP`):** [`web/downloads/PS5_Dashboard_PSP_Homebrew.zip`](./web/downloads/PS5_Dashboard_PSP_Homebrew.zip) (`1.9 MB`) — extraia em `ms0:/PSP/GAME/PS5_Dashboard/`.
+- **ISO na raiz do repositório:** [`PS5_Dashboard_PSP.iso`](./PS5_Dashboard_PSP.iso) (`1.8 MB`, motor nativo MIPS `PSPSDK` `libpspgu` + `intraFont` em modo usuário — zero dependências de PRX/CFW) — pronta para abrir direto no **PPSSPP** (PC, Android ou iOS) ou copiar para `ms0:/ISO/` no PSP desbloqueado.
+- **Pacote Homebrew (`EBOOT.PBP`):** [`web/downloads/PS5_Dashboard_PSP_Homebrew.zip`](./web/downloads/PS5_Dashboard_PSP_Homebrew.zip) (`1.1 MB`) — extraia em `ms0:/PSP/GAME/PS5_Dashboard/`.
 
 ---
 
