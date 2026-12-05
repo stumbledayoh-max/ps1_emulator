@@ -20,7 +20,8 @@ enum {
     PS_T_MESH3D   = 3,  /* malha 3D (cubo / plano), sombreada            */
     PS_T_CAMERA3D = 4,  /* câmera perspectiva 3D                         */
     PS_T_SPRITE2D = 5,  /* sprite com textura (alfa), 2D                 */
-    PS_T_BODY2D   = 6   /* corpo de física AABB 2D (sem visual próprio)  */
+    PS_T_BODY2D   = 6,  /* corpo de física AABB 2D (sem visual próprio)  */
+    PS_T_TILEMAP2D = 7  /* grade de tiles; células não vazias são sólidas */
 };
 
 /* Tipo de corpo físico (PS_T_BODY2D) */
@@ -49,11 +50,16 @@ typedef struct PsNodeDef {
     uint8_t     controllable; /* 1 = move com o direcional (ou alvo da câmera 2D) */
     uint8_t     body;         /* PS_BODY_* (PS_T_BODY2D) */
     int16_t     parent;       /* índice do pai, -1 = raiz; pai vem antes do filho */
-    int16_t     tex;          /* índice da textura (PS_T_SPRITE2D), -1 = nenhuma */
+    int16_t     tex;          /* índice da textura (SPRITE2D, TILEMAP2D), -1 = nenhuma */
+    int16_t     frames;       /* SPRITE2D: quadros lado a lado no atlas (1 = estático) */
+    float       fps;          /* SPRITE2D: quadros por segundo */
+    int16_t     tile_size;    /* TILEMAP2D: tamanho do tile em pixels */
+    const char *map;          /* TILEMAP2D: linhas de mesmo tamanho separadas por '\n'.
+                                 '.' ou ' ' = vazio; '0'-'9' = tile 0-9; 'A'-'Z' = tile 10-35 */
     float       pos[3];
     float       rot[3];       /* graus, ordem Rz * Ry * Rx */
     float       scale[3];
-    float       size[2];      /* largura/altura em pixels (RECT2D, SPRITE2D, BODY2D); 0 = tamanho da textura */
+    float       size[2];      /* largura/altura em pixels (RECT2D, SPRITE2D, BODY2D); 0 = tamanho da textura/quadro */
     uint32_t    color;        /* 0xAARRGGBB (cor; tinta no SPRITE2D) */
     float       fov;          /* graus (CAMERA3D) */
 } PsNodeDef;

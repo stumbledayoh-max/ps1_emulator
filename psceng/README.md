@@ -30,6 +30,8 @@ psceng/
 | Sprites 2D com textura e alfa | Testado no PC (frames conferidos) |
 | Física 2D AABB (gravidade, colisão, pulo) | Testado no PC: o jogador pousa no chão e nas plataformas |
 | Câmera 2D que segue o jogador | Testado no PC |
+| TileMap2D (grade de tiles com colisão) | Testado no PC: o pouso é idêntico ao do corpo estático |
+| Sprites animados por quadros (atlas) | Implementado; testado no PC com folha de 4 quadros |
 | Scripts / Biblioteca de ativos | Ainda não existem (botões mostram aviso) |
 | Áudio | Não implementado |
 | 3D: modelos, texturas, física | Ainda básico (prioridade depois do 2D) |
@@ -48,6 +50,15 @@ psceng/
 - Colisão AABB, resolvida em X e depois em Y. Corpo dinâmico contra corpo dinâmico ainda não colide.
 - Filhos (sprites) seguem o corpo. O pai do corpo precisa ser sem rotação.
 - A física roda só no runtime (`Depurar → Compilar e rodar`). A prévia do editor move os nós mas não simula física.
+
+### TileMap2D
+- Nó `tilemap2d` com `texture` (atlas), `tile` (tamanho em px) e `map`.
+- `map` é uma lista de linhas de mesmo tamanho: `.` ou espaço = vazio; `0`-`9` e `A`-`Z` = tile 0 a 35 do atlas (lido da esquerda para a direita, de cima para baixo).
+- Toda célula não vazia é sólida para a física. Canto superior esquerdo do mapa = posição do nó. O mapa não rotaciona nem escala.
+
+### Sprites animados
+- `frames` = quadros lado a lado no atlas; `fps` = velocidade (0 = quadro 0 fixo).
+- A animação é por tempo de jogo. Ainda não há um editor de animação nem máquina de estados.
 
 ### Câmera 2D
 - `camera2d` com "Segue jogador" ligado acompanha o primeiro nó controlável.
@@ -100,6 +111,8 @@ Resoluções: PSP e host 480×272; PS2 640×448.
 ## Próximos passos
 
 1. Instalar PSPSDK e PS2SDK e validar `make` nos dois alvos, depois testar em PPSSPP e PCSX2.
-2. Tilemap (grade de tiles) e física dinâmica contra dinâmica.
+2. Física dinâmica contra dinâmica; máquina de animação (estados e transições).
+2b. Sistema de comportamento/scripts (hoje a lógica só existe em C no runtime).
+2c. Cenas instanciáveis (uma cena dentro de outra) e sinais entre nós.
 3. Textura em formato compacto para PSP/PS2, e áudio.
 4. Depois do 2D: 3D (modelos, texturas, física).

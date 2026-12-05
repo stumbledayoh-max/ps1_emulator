@@ -14,7 +14,9 @@ Formato do projeto (psceng-project, version 1):
     "scenes": { "main": { "nodes": [ {id, name, type, parent, pos, rot, scale,
                                        shape, size, color, alpha, fov, controllable} ] } }
   }
-Tipos de nó: node | rect2d | camera2d | mesh3d | camera3d | sprite2d | body2d
+Tipos de nó: node | rect2d | camera2d | mesh3d | camera3d | sprite2d | body2d | tilemap2d
+  sprite2d: texture, frames (quadros lado a lado no atlas), fps
+  tilemap2d: texture (atlas), tile (tamanho), map (lista de linhas: '.' vazio, '0'-'9', 'A'-'Z')
 Assets: "assets": {nome: "data:image/png;base64,..." | "caminho/relativo.png"}
 """
 import argparse
@@ -40,6 +42,7 @@ TYPE_MAP = {
     "camera3d": "PS_T_CAMERA3D",
     "sprite2d": "PS_T_SPRITE2D",
     "body2d": "PS_T_BODY2D",
+    "tilemap2d": "PS_T_TILEMAP2D",
 }
 BODY_MAP = {"static": "PS_BODY_STATIC", "dynamic": "PS_BODY_DYNAMIC"}
 SHAPE_MAP = {"cube": "PS_SHAPE_CUBE", "plane": "PS_SHAPE_PLANE"}
@@ -64,6 +67,11 @@ def ident(name):
 
 def cstr(s):
     return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def cstr_nl(s):
+    """String C com '\\n' escapado (para mapas de tiles)."""
+    return cstr(s).replace("\n", "\\n")
 
 
 def f(v):
@@ -115,6 +123,23 @@ def order_nodes(nodes, scene_name):
     return out, index
 
 
+def normalize_map(rows, scene_name, node_name):
+    """Valida o mapa de tiles e iguala a largura das linhas (preenche com '.')."""
+    if isinstance(rows, str):
+        rows = rows.split("\n")
+    rows = [r.rstrip("\r") for r in rows if r.strip() != "" or len(rows) == 1]
+    if not rows:
+        rows = ["."]
+    width = max(len(r) for r in rows)
+    out = []
+    for r in rows:
+        for ch in r:
+            if not (ch in ". " or ch.isdigit() or ("A" <= ch <= "Z")):
+                raise PsEngError(f"tilemap '{node_name}': caractere inválido '{ch}' (use . , 0-9, A-Z)")
+        out.append(r.ljust(width, "."))
+    return "\n".join(out)
+
+
 def emit_scene(name, scene, width, height, tex_index):
     nodes, index = order_nodes(scene.get("nodes", []), name)
     ident_name = ident(name)
@@ -128,20 +153,26 @@ def emit_scene(name, scene, width, height, tex_index):
         shape = SHAPE_MAP.get(n.get("shape", "cube"), "PS_SHAPE_CUBE")
         parent = index[n["parent"]] if n.get("parent") not in (None, "") else -1
         tex = -1
-        if t == "sprite2d":
+        if t in ("sprite2d", "tilemap2d"):
             tname = n.get("texture")
             if tname not in tex_index:
                 raise PsEngError(f"nó '{n.get('name')}': textura '{tname}' não existe em assets")
             tex = tex_index[tname]
         body = BODY_MAP.get(n.get("body", "static"), "PS_BODY_STATIC") if t == "body2d" else "0"
+        frames = max(1, int(n.get("frames", 1) or 1)) if t == "sprite2d" else 1
+        fps = float(n["fps"]) if (t == "sprite2d" and n.get("fps") is not None) else (8.0 if t == "sprite2d" else 0.0)
+        tile = int(n.get("tile", 16) or 16) if t == "tilemap2d" else 0
+        map_c = "0"
+        if t == "tilemap2d":
+            map_c = cstr_nl(normalize_map(n.get("map", ""), name, n.get("name")))
         lines.append(
             "  { .name = %s, .type = %s, .shape = %s, .controllable = %d, .body = %s,\n"
-            "    .parent = %d, .tex = %d,\n"
+            "    .parent = %d, .tex = %d, .frames = %d, .fps = %s, .tile_size = %d, .map = %s,\n"
             "    .pos = %s, .rot = %s, .scale = %s,\n"
             "    .size = %s, .color = %s, .fov = %s },"
             % (
                 cstr(n.get("name", "Node")), TYPE_MAP[t], shape,
-                1 if n.get("controllable") else 0, body, parent, tex,
+                1 if n.get("controllable") else 0, body, parent, tex, frames, f(fps), tile, map_c,
                 vec(n.get("pos", []), 3, [0, 0, 0]),
                 vec(n.get("rot", []), 3, [0, 0, 0]),
                 vec(n.get("scale", []), 3, [1, 1, 1]),

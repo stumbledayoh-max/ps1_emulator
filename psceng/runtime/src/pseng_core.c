@@ -27,6 +27,8 @@ static int       g_tex_count;
 static float     g_vel[MAX_NODES][2];   /* velocidade dos corpos dinâmicos */
 static int       g_grounded[MAX_NODES];
 static uint32_t  g_input;
+static float     g_time;      /* segundos de jogo (para animação) */
+#define MAX_STATIC 4096
 
 #define GRAVITY   1400.0f
 #define MAX_FALL  720.0f
@@ -284,7 +286,14 @@ static void draw_sprite2d(int i, float camx, float camy)
     if (n->tex < 0 || n->tex >= g_tex_count) return;
     const PsTexture *t = &g_textures[n->tex];
     if (!t->pixels || t->width <= 0 || t->height <= 0) return;
-    float sw = n->size[0] > 0 ? n->size[0] : (float)t->width;
+    int nf = n->frames > 1 ? n->frames : 1;
+    int fw_px = t->width / nf;                 /* largura de um quadro no atlas */
+    int frame = 0;
+    if (nf > 1) {
+        frame = (int)(g_time * n->fps) % nf;
+        if (frame < 0) frame += nf;
+    }
+    float sw = n->size[0] > 0 ? n->size[0] : (float)fw_px;
     float sh = n->size[1] > 0 ? n->size[1] : (float)t->height;
     const Mat4 *M = &g_world[i];
     float a = M->m[0], b = M->m[1], c = M->m[4], d = M->m[5];
@@ -320,9 +329,9 @@ static void draw_sprite2d(int i, float camx, float camy)
             float lx = (d * wx - b * wy) / det;
             float ly = (-c * wx + a * wy) / det;
             if (lx < -hw || lx > hw || ly < -hh || ly > hh) continue;
-            int u = (int)((lx + hw) / sw * t->width);
+            int u = frame * fw_px + (int)((lx + hw) / sw * fw_px);
             int v = (int)((ly + hh) / sh * t->height);
-            if (u >= t->width) u = t->width - 1;
+            if (u >= (frame + 1) * fw_px) u = (frame + 1) * fw_px - 1;
             if (v >= t->height) v = t->height - 1;
             if (u < 0) u = 0;
             if (v < 0) v = 0;
@@ -339,6 +348,80 @@ static void draw_sprite2d(int i, float camx, float camy)
             uint32_t g = (sg * sa + dg * (255 - sa)) / 255;
             uint32_t bb = (sb * sa + db * (255 - sa)) / 255;
             g_color[idx] = 0xFF000000u | (r << 16) | (g << 8) | bb;
+        }
+    }
+}
+
+/* Tilemap: lê a célula (c, r). Retorna -1 se vazia, senão o índice do tile. */
+static int map_dims(const char *m, int *cols, int *rows)
+{
+    *cols = 0; *rows = 0;
+    if (!m || !*m) return 0;
+    const char *e = strchr(m, '\n');
+    *cols = e ? (int)(e - m) : (int)strlen(m);
+    *rows = 1;
+    for (const char *q = m; *q; q++) if (*q == '\n') (*rows)++;
+    return *cols > 0 ? 1 : 0;
+}
+static int map_cell(const char *m, int cols, int rows, int c, int r)
+{
+    if (c < 0 || r < 0 || c >= cols || r >= rows) return -1;
+    char ch = m[r * (cols + 1) + c];
+    if (ch == '.' || ch == ' ' || ch == '\0' || ch == '\n') return -1;
+    if (ch >= '0' && ch <= '9') return ch - '0';
+    if (ch >= 'A' && ch <= 'Z') return ch - 'A' + 10;
+    return -1;
+}
+
+static void blend_px(int idx, uint32_t src, uint32_t tint)
+{
+    uint32_t sa = ((src >> 24) * (tint >> 24)) / 255;
+    if (sa == 0) return;
+    uint32_t sr = ((src >> 16) & 0xFF) * ((tint >> 16) & 0xFF) / 255;
+    uint32_t sg = ((src >> 8) & 0xFF) * ((tint >> 8) & 0xFF) / 255;
+    uint32_t sb = (src & 0xFF) * (tint & 0xFF) / 255;
+    uint32_t dst = g_color[idx];
+    uint32_t dr = (dst >> 16) & 0xFF, dg = (dst >> 8) & 0xFF, db = dst & 0xFF;
+    uint32_t r = (sr * sa + dr * (255 - sa)) / 255;
+    uint32_t g = (sg * sa + dg * (255 - sa)) / 255;
+    uint32_t bb = (sb * sa + db * (255 - sa)) / 255;
+    g_color[idx] = 0xFF000000u | (r << 16) | (g << 8) | bb;
+}
+
+static void draw_tilemap2d(int i, float camx, float camy)
+{
+    const PsNodeDef *n = &g_nodes[i];
+    if (n->tex < 0 || n->tex >= g_tex_count || !n->map) return;
+    const PsTexture *t = &g_textures[n->tex];
+    int ts = n->tile_size > 0 ? n->tile_size : 16;
+    int cols, rows;
+    if (!map_dims(n->map, &cols, &rows)) return;
+    int atlas_cols = t->width / ts;
+    if (atlas_cols <= 0 || !t->pixels) return;
+    float ox = g_world[i].m[3] - camx + g_w * 0.5f;
+    float oy = g_world[i].m[7] - camy + g_h * 0.5f;
+    /* só células visíveis na tela */
+    int c0 = (int)floorf(-ox / ts), c1 = (int)ceilf((g_w - ox) / ts);
+    int r0 = (int)floorf(-oy / ts), r1 = (int)ceilf((g_h - oy) / ts);
+    if (c0 < 0) c0 = 0;
+    if (r0 < 0) r0 = 0;
+    if (c1 > cols) c1 = cols;
+    if (r1 > rows) r1 = rows;
+    for (int r = r0; r < r1; r++) {
+        for (int c = c0; c < c1; c++) {
+            int idx = map_cell(n->map, cols, rows, c, r);
+            if (idx < 0) continue;
+            int sx0 = (idx % atlas_cols) * ts, sy0 = (idx / atlas_cols) * ts;
+            for (int py = 0; py < ts; py++) {
+                int Y = (int)floorf(oy + r * ts + py);
+                if (Y < 0 || Y >= g_h) continue;
+                for (int px = 0; px < ts; px++) {
+                    int X = (int)floorf(ox + c * ts + px);
+                    if (X < 0 || X >= g_w) continue;
+                    uint32_t src = t->pixels[(sy0 + py) * t->width + sx0 + px];
+                    blend_px(Y * g_w + X, src, n->color);
+                }
+            }
         }
     }
 }
@@ -362,15 +445,29 @@ static void body_half(int i, float *hw, float *hh)
 
 static void physics_step(float dt)
 {
-    /* coleta estáticos (posição e meia-dimensão atuais) */
-    static float st_x[MAX_NODES], st_y[MAX_NODES], st_hw[MAX_NODES], st_hh[MAX_NODES];
+    /* coleta estáticos: corpos estáticos + células sólidas de tilemaps */
+    static float st_x[MAX_STATIC], st_y[MAX_STATIC], st_hw[MAX_STATIC], st_hh[MAX_STATIC];
     int ns = 0;
-    for (int i = 0; i < g_count && ns < MAX_NODES; i++) {
-        if (g_nodes[i].type == PS_T_BODY2D && g_nodes[i].body == PS_BODY_STATIC) {
+    for (int i = 0; i < g_count; i++) {
+        if (g_nodes[i].type == PS_T_BODY2D && g_nodes[i].body == PS_BODY_STATIC && ns < MAX_STATIC) {
             st_x[ns] = g_world[i].m[3];
             st_y[ns] = g_world[i].m[7];
             body_half(i, &st_hw[ns], &st_hh[ns]);
             ns++;
+        } else if (g_nodes[i].type == PS_T_TILEMAP2D && g_nodes[i].map) {
+            int ts = g_nodes[i].tile_size > 0 ? g_nodes[i].tile_size : 16;
+            int cols, rows;
+            if (!map_dims(g_nodes[i].map, &cols, &rows)) continue;
+            float ox = g_world[i].m[3], oy = g_world[i].m[7];
+            for (int r = 0; r < rows; r++)
+                for (int c = 0; c < cols; c++) {
+                    if (map_cell(g_nodes[i].map, cols, rows, c, r) < 0) continue;
+                    if (ns >= MAX_STATIC) break;
+                    st_x[ns] = ox + (c + 0.5f) * ts;
+                    st_y[ns] = oy + (r + 0.5f) * ts;
+                    st_hw[ns] = st_hh[ns] = ts * 0.5f;
+                    ns++;
+                }
         }
     }
 
@@ -503,6 +600,7 @@ void pseng_run(const PsSceneDef *scene, int max_frames)
     g_textures = scene->textures;
     g_tex_count = scene->texture_count;
     memset(g_vel, 0, sizeof g_vel);
+    g_time = 0.0f;
     memset(g_grounded, 0, sizeof g_grounded);
     g_color = malloc(sizeof(uint32_t) * g_w * g_h);
     g_depth = malloc(sizeof(float) * g_w * g_h);
@@ -544,7 +642,9 @@ void pseng_run(const PsSceneDef *scene, int max_frames)
         for (int i = 0; i < g_count; i++) {
             if (g_nodes[i].type == PS_T_RECT2D) draw_rect2d(i, camx, camy);
             else if (g_nodes[i].type == PS_T_SPRITE2D) draw_sprite2d(i, camx, camy);
+            else if (g_nodes[i].type == PS_T_TILEMAP2D) draw_tilemap2d(i, camx, camy);
         }
+        g_time += FIXED_DT;
 
         pse_platform_present(g_color, g_w, g_h);
     }

@@ -11,6 +11,7 @@ const NODE_TYPES = {
   camera3d:  { label: "Camera3D", dim: "3d" },
   sprite2d:  { label: "Sprite2D (textura)", dim: "2d" },
   body2d:    { label: "Corpo 2D (física)", dim: "2d" },
+  tilemap2d: { label: "TileMap2D (grade)", dim: "2d" },
 };
 const imgCache = {};   // nome do asset -> HTMLImageElement
 function getImg(name) {
@@ -117,7 +118,7 @@ function renderTree() {
   walk(null, 0);
   $("#scene-name").textContent = "· " + sceneName;
 }
-const icon = (t) => ({ node: "◦", rect2d: "▭", camera2d: "◎", mesh3d: "▣", camera3d: "◉", sprite2d: "🖼", body2d: "⬚" }[t] || "•");
+const icon = (t) => ({ node: "◦", rect2d: "▭", camera2d: "◎", mesh3d: "▣", camera3d: "◉", sprite2d: "🖼", body2d: "⬚", tilemap2d: "▦" }[t] || "•");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function renderFS() {
@@ -162,7 +163,18 @@ function renderInspector() {
     h += field("Textura", `<select data-k="texture">${opts}</select>`);
     h += field("Tamanho", vec2("size") + `<div style="color:var(--dim);font-size:11px">0 = tamanho da textura</div>`);
     h += field("Tinta", `<input type="color" data-k="color" value="${n.color || "#ffffff"}">`);
+    h += field("Quadros", `<input type="number" min="1" step="1" data-k="frames" value="${n.frames || 1}">`);
+    h += field("FPS", `<input type="number" min="0" step="1" data-k="fps" value="${n.fps ?? 8}">`);
     h += field("Controlável", `<input type="checkbox" data-k="controllable" ${n.controllable ? "checked" : ""}>`);
+  }
+  if (n.type === "tilemap2d") {
+    const names = Object.keys(project.assets || {});
+    const opts = names.map((k) => `<option value="${esc(k)}" ${k === n.texture ? "selected" : ""}>${esc(k)}</option>`).join("");
+    h += `<div class="section">TileMap2D</div>`;
+    h += field("Atlas", `<select data-k="texture">${opts || "<option value=''>(importe uma textura)</option>"}</select>`);
+    h += field("Tile (px)", `<input type="number" min="1" step="1" data-k="tile" value="${n.tile || 16}">`);
+    h += field("Mapa", `<textarea data-k="map" rows="6" style="width:100%;font:12px ui-monospace,monospace">${esc(n.map || "")}</textarea>`);
+    h += `<div style="color:var(--dim);font-size:11px">Uma linha por fileira. '.' vazio, 0-9 e A-Z = tile (sólido).</div>`;
   }
   if (n.type === "body2d") {
     h += `<div class="section">Corpo 2D (física AABB)</div>`;
@@ -197,6 +209,10 @@ function onEdit(el) {
   else if (k === "type") n.type = el.value;
   else if (k === "parent") { n.parent = el.value || null; }
   else if (k === "shape" || k === "color" || k === "texture" || k === "body") n[k] = el.value;
+  else if (k === "frames") n.frames = Math.max(1, parseInt(el.value, 10) || 1);
+  else if (k === "fps") n.fps = Math.max(0, +el.value || 0);
+  else if (k === "tile") n.tile = Math.max(1, parseInt(el.value, 10) || 16);
+  else if (k === "map") n.map = el.value.replace(/\r/g, "");
   else if (k === "controllable") n.controllable = el.checked;
   else if (k === "fov") n.fov = +el.value || 60;
   else {
@@ -219,6 +235,7 @@ function addNode() {
   if (t === "camera3d") base.fov = 60;
   if (t === "sprite2d") Object.assign(base, { size: [0, 0], color: "#ffffff", texture: Object.keys(project.assets || {})[0] || "" });
   if (t === "body2d") Object.assign(base, { body: "static", size: [64, 16], controllable: false });
+  if (t === "tilemap2d") Object.assign(base, { tile: 16, texture: Object.keys(project.assets || {})[0] || "", map: "0000\n0000" });
   if (t === "mesh3d" || t === "rect2d") base.controllable = false;
   nodes().push(base); selId = id; changed();
   out(`Nó "${base.name}" (${t}) adicionado.`, "ok");
@@ -322,11 +339,25 @@ function draw2() {
       if (n.id === selId) { c2.strokeStyle = "#ffd24a"; c2.strokeRect(ox + (w.p[0] - bw / 2) * s, oy + (w.p[1] - bh / 2) * s, bw * s, bh * s); }
       continue;
     }
+    if (n.type === "tilemap2d") {
+      const w = worldOf(n), im = n.texture && getImg(n.texture), ts = n.tile || 16;
+      const rows = (n.map || "").split("\n").filter((r) => r.length);
+      const bx = ox + w.p[0] * s, by = oy + w.p[1] * s;
+      rows.forEach((row, r) => [...row].forEach((ch, c) => {
+        const idx = /[0-9]/.test(ch) ? +ch : /[A-Z]/.test(ch) ? ch.charCodeAt(0) - 55 : -1;
+        if (idx < 0 || !im || !im.complete || !im.naturalWidth) return;
+        const cols = Math.max(1, Math.floor(im.naturalWidth / ts));
+        c2.drawImage(im, (idx % cols) * ts, Math.floor(idx / cols) * ts, ts, ts, bx + c * ts * s, by + r * ts * s, ts * s, ts * s);
+      }));
+      if (n.id === selId) { c2.strokeStyle = "#ffd24a"; c2.strokeRect(bx, by, rows[0] ? rows[0].length * ts * s : 0, rows.length * ts * s); }
+      continue;
+    }
     if (n.type === "sprite2d") {
       const w = worldOf(n), [sw, sh] = nodeSize(n), im = n.texture && getImg(n.texture);
       const X = ox + w.p[0] * s, Y = oy + w.p[1] * s, ang = Math.atan2(w.R[3], w.R[0]);
       c2.save(); c2.translate(X, Y); c2.rotate(ang);
-      if (im && im.complete && im.naturalWidth) c2.drawImage(im, -sw * s / 2, -sh * s / 2, sw * s, sh * s);
+      const nf = Math.max(1, n.frames || 1);
+      if (im && im.complete && im.naturalWidth) c2.drawImage(im, 0, 0, im.naturalWidth / nf, im.naturalHeight, -sw * s / 2, -sh * s / 2, sw * s, sh * s);
       else { c2.fillStyle = "#ff00ff88"; c2.fillRect(-sw * s / 2, -sh * s / 2, sw * s, sh * s); }
       c2.restore();
       if (n.id === selId) { c2.strokeStyle = "#ffd24a"; c2.lineWidth = 2; c2.strokeRect(X - sw * s / 2, Y - sh * s / 2, sw * s, sh * s); c2.lineWidth = 1; }
