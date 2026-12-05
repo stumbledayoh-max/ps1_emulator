@@ -4,6 +4,7 @@
  * sombreamento flat e rasterização com z-buffer, tudo em float e 32 bits ARGB.
  */
 #include "pseng.h"
+#include "pseng_script.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -587,6 +588,82 @@ static void update_input(uint32_t btn)
     }
 }
 
+/* ---------- API de scripts (pseng_script.h) ---------- */
+
+int pse_find(const char *name)
+{
+    if (!name) return -1;
+    for (int i = 0; i < g_count; i++)
+        if (g_nodes[i].name && strcmp(g_nodes[i].name, name) == 0) return i;
+    return -1;
+}
+
+int pse_get_pos(const char *name, float *x, float *y)
+{
+    int i = pse_find(name);
+    if (i < 0) return 0;
+    if (x) *x = g_world[i].m[3];
+    if (y) *y = g_world[i].m[7];
+    return 1;
+}
+
+/* Escreve a posição LOCAL (pai sem rotação/escala assumido, como na física). */
+int pse_set_pos(const char *name, float x, float y)
+{
+    int i = pse_find(name);
+    if (i < 0) return 0;
+    int p = g_nodes[i].parent;
+    float px = (p >= 0 && p < g_count) ? g_world[p].m[3] : 0.0f;
+    float py = (p >= 0 && p < g_count) ? g_world[p].m[7] : 0.0f;
+    g_nodes[i].pos[0] = x - px;
+    g_nodes[i].pos[1] = y - py;
+    return 1;
+}
+
+int pse_move(const char *name, float dx, float dy)
+{
+    float x, y;
+    if (!pse_get_pos(name, &x, &y)) return 0;
+    return pse_set_pos(name, x + dx, y + dy);
+}
+
+int pse_set_vel(const char *name, float vx, float vy)
+{
+    int i = pse_find(name);
+    if (i < 0 || g_nodes[i].type != PS_T_BODY2D || g_nodes[i].body != PS_BODY_DYNAMIC) return 0;
+    g_vel[i][0] = vx;
+    g_vel[i][1] = vy;
+    return 1;
+}
+
+int pse_grounded(const char *name)
+{
+    int i = pse_find(name);
+    return (i >= 0) ? g_grounded[i] : 0;
+}
+
+int pse_pressed(const char *button)
+{
+    if (!button) return 0;
+    uint32_t bit = 0;
+    if (!strcmp(button, "up")) bit = PSE_BTN_UP;
+    else if (!strcmp(button, "down")) bit = PSE_BTN_DOWN;
+    else if (!strcmp(button, "left")) bit = PSE_BTN_LEFT;
+    else if (!strcmp(button, "right")) bit = PSE_BTN_RIGHT;
+    else if (!strcmp(button, "cross")) bit = PSE_BTN_CROSS;
+    else if (!strcmp(button, "circle")) bit = PSE_BTN_CIRCLE;
+    else if (!strcmp(button, "start")) bit = PSE_BTN_START;
+    else if (!strcmp(button, "select")) bit = PSE_BTN_SELECT;
+    return (g_input & bit) != 0;
+}
+
+void pse_print(const char *text)
+{
+    pse_platform_log(text ? text : "");
+}
+
+float pse_time(void) { return g_time; }
+
 /* ---------- loop ---------- */
 
 void pseng_run(const PsSceneDef *scene, int max_frames)
@@ -607,9 +684,12 @@ void pseng_run(const PsSceneDef *scene, int max_frames)
     if (!g_color || !g_depth) return;
 
     pse_platform_init(g_w, g_h);
+    pse_script_start();
 
     for (int frame = 0; (max_frames < 0 || frame < max_frames) && pse_platform_running(); frame++) {
         g_input = pse_platform_poll();
+        compute_worlds();
+        pse_script_frame(FIXED_DT, frame == 0);
         update_input(g_input);
         compute_worlds();
         physics_step(FIXED_DT);
@@ -649,6 +729,7 @@ void pseng_run(const PsSceneDef *scene, int max_frames)
         pse_platform_present(g_color, g_w, g_h);
     }
 
+    pse_script_stop();
     pse_platform_shutdown();
     free(g_color);
     free(g_depth);

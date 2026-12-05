@@ -15,6 +15,8 @@ psceng/
 │   ├── platform/pse_psp.c     Backend PSP (VRAM 8888, sceCtrl)
 │   ├── platform/pse_ps2.c     Backend PS2 (gsKit, libpad)
 │   └── Makefile               Build de teste no PC
+├── third_party/lua/           Lua 5.4.7 (MIT), para scripts
+├── examples/scripts_demo/     Exemplo com bloquinhos + Lua + C++ juntos
 ├── examples/platformer/       Exemplo 2D: plataforma com física, sprites e câmera
 └── examples/demo/project.json Exemplo 3D (+ HUD 2D)
 ```
@@ -32,9 +34,42 @@ psceng/
 | Câmera 2D que segue o jogador | Testado no PC |
 | TileMap2D (grade de tiles com colisão) | Testado no PC: o pouso é idêntico ao do corpo estático |
 | Sprites animados por quadros (atlas) | Implementado; testado no PC com folha de 4 quadros |
+| Scripts: bloquinhos, Lua e C++ | Testado no PC (ver seção abaixo) |
 | Scripts / Biblioteca de ativos | Ainda não existem (botões mostram aviso) |
 | Áudio | Não implementado |
 | 3D: modelos, texturas, física | Ainda básico (prioridade depois do 2D) |
+
+## Scripts: bloquinhos, Lua e C++
+
+Três formas de programar o jogo, todas com a mesma API (`pse`):
+
+| Forma | Onde escrever | Como roda |
+|---|---|---|
+| **Bloquinhos** | Editor → Script → Bloquinhos | Viram Lua automaticamente |
+| **Lua** | Editor → Script → Lua | Interpretador Lua 5.4 embutido |
+| **C++** | Editor → Script → C++ | Compilado junto com o jogo (`game_logic.cpp`) |
+
+Hooks:
+- Bloquinhos: eventos *Ao iniciar* (1º quadro) e *A cada quadro*.
+- Lua: `on_ready()` e `on_update(dt)`.
+- C++: `extern "C" void pse_cpp_ready(void)` e `extern "C" void pse_cpp_update(float dt)`.
+
+Funções (Lua usa `pse.nome(...)`, C++ usa `pse_nome(...)`):
+
+| Função | Descrição |
+|---|---|
+| `get_pos(nome)` / `pse_get_pos` | posição mundial (x, y) |
+| `set_pos(nome, x, y)` / `pse_set_pos` | define a posição |
+| `move(nome, dx, dy)` / `pse_move` | desloca |
+| `set_vel(nome, vx, vy)` / `pse_set_vel` | velocidade de corpo dinâmico |
+| `grounded(nome)` / `pse_grounded` | corpo dinâmico está no chão |
+| `pressed("right")` / `pse_pressed` | botão pressionado neste quadro |
+| `print(texto)` / `pse_print` | saída de depuração (PC) |
+| `time()` / `pse_time` | segundos de jogo |
+
+Blocos: *definir posição*, *mover em*, *definir velocidade*, *se botão apertado* (com senão), *se no chão* (com senão), *imprimir*. Nomes de nós são validados na exportação.
+
+Testado no PC: os três tipos rodam juntos; o bloquinho reage ao círculo, a Lua move a plataforma B no tempo, o C++ conta quadros, e erros de sintaxe e nomes inexistentes são reportados. No PSP e no PS2 o código gerado passa na checagem de sintaxe, mas não foi compilado com o SDK; o `pse_print` é descartado nessas plataformas por enquanto.
 
 ## Prioridade atual: 2D
 
@@ -112,7 +147,7 @@ Resoluções: PSP e host 480×272; PS2 640×448.
 
 1. Instalar PSPSDK e PS2SDK e validar `make` nos dois alvos, depois testar em PPSSPP e PCSX2.
 2. Física dinâmica contra dinâmica; máquina de animação (estados e transições).
-2b. Sistema de comportamento/scripts (hoje a lógica só existe em C no runtime).
+2b. Scripts: depuração (breakpoints/passo a passo), log no PSP/PS2 e prévia do editor rodando os scripts.
 2c. Cenas instanciáveis (uma cena dentro de outra) e sinais entre nós.
 3. Textura em formato compacto para PSP/PS2, e áudio.
 4. Depois do 2D: 3D (modelos, texturas, física).

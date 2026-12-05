@@ -98,5 +98,6 @@ uint32_t pse_platform_poll(void);                 /* máscara PSE_BTN_* */
 int      pse_platform_running(void);
 void     pse_platform_present(const uint32_t *argb, int width, int height);
 void     pse_platform_shutdown(void);
+void     pse_platform_log(const char *text);      /* saída de depuração (pse_print) */
 
 #endif

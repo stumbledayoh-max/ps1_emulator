@@ -18,6 +18,12 @@ Tipos de nó: node | rect2d | camera2d | mesh3d | camera3d | sprite2d | body2d |
   sprite2d: texture, frames (quadros lado a lado no atlas), fps
   tilemap2d: texture (atlas), tile (tamanho), map (lista de linhas: '.' vazio, '0'-'9', 'A'-'Z')
 Assets: "assets": {nome: "data:image/png;base64,..." | "caminho/relativo.png"}
+Scripts: "scripts": {
+  "blocks": [ {"on": "ready"|"update", "body": [comandos]} ],   (bloquinhos -> Lua)
+  "lua": "código Lua",                                           (Lua escrito à mão)
+  "cpp": "código C++ (game_logic.cpp)"                           (compilado no jogo)
+}
+  comandos: set_pos, move, set_vel, if_pressed, if_grounded, print
 """
 import argparse
 import json
@@ -252,6 +258,149 @@ def generate_game_data(project, width, height, base_dir=None):
     return "\n".join(parts) + "\n"
 
 
+# ---------- scripts ----------
+
+BUTTONS = ["up", "down", "left", "right", "cross", "circle", "start", "select"]
+BLOCK_OPS = {"set_pos", "move", "set_vel", "if_pressed", "if_grounded", "print"}
+
+
+def lua_q(s):
+    return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
+
+
+def lua_num(v, what):
+    try:
+        return repr(float(v))
+    except (TypeError, ValueError):
+        raise PsEngError(f"bloco '{what}': número inválido '{v}'")
+
+
+def check_node(name, known, op):
+    if name not in known:
+        raise PsEngError(f"bloco '{op}': nó '{name}' não existe em nenhuma cena")
+    return name
+
+
+def blocks_body(stmts, known, ind):
+    out = []
+    for st in stmts or []:
+        op = st.get("op")
+        if op not in BLOCK_OPS:
+            raise PsEngError(f"bloco desconhecido '{op}'")
+        pad = "  " * ind
+        if op == "set_pos":
+            out.append(f"{pad}pse.set_pos({lua_q(check_node(st['node'], known, op))}, "
+                       f"{lua_num(st.get('x', 0), op)}, {lua_num(st.get('y', 0), op)})")
+        elif op == "move":
+            out.append(f"{pad}pse.move({lua_q(check_node(st['node'], known, op))}, "
+                       f"{lua_num(st.get('dx', 0), op)}, {lua_num(st.get('dy', 0), op)})")
+        elif op == "set_vel":
+            out.append(f"{pad}pse.set_vel({lua_q(check_node(st['node'], known, op))}, "
+                       f"{lua_num(st.get('x', 0), op)}, {lua_num(st.get('y', 0), op)})")
+        elif op == "print":
+            out.append(f"{pad}pse.print({lua_q(st.get('text', ''))})")
+        elif op == "if_pressed":
+            b = st.get("button")
+            if b not in BUTTONS:
+                raise PsEngError(f"botão inválido '{b}' (use {', '.join(BUTTONS)})")
+            out.append(f"{pad}if pse.pressed({lua_q(b)}) then")
+            out += blocks_body(st.get("body"), known, ind + 1)
+            if st.get("else"):
+                out.append(f"{pad}else")
+                out += blocks_body(st.get("else"), known, ind + 1)
+            out.append(f"{pad}end")
+        elif op == "if_grounded":
+            out.append(f"{pad}if pse.grounded({lua_q(check_node(st['node'], known, op))}) then")
+            out += blocks_body(st.get("body"), known, ind + 1)
+            if st.get("else"):
+                out.append(f"{pad}else")
+                out += blocks_body(st.get("else"), known, ind + 1)
+            out.append(f"{pad}end")
+    return out
+
+
+def blocks_to_lua(events, known):
+    """Converte bloquinhos em Lua. Eventos: ready (1º quadro) e update (todo quadro)."""
+    ready, update = [], []
+    for ev in events or []:
+        on = ev.get("on")
+        if on == "ready":
+            ready += blocks_body(ev.get("body"), known, 1)
+        elif on == "update":
+            update += blocks_body(ev.get("body"), known, 1)
+        else:
+            raise PsEngError(f"evento de bloco desconhecido '{on}' (use ready ou update)")
+    lines = ["-- gerado pelo PsEng a partir dos bloquinhos", "function __blocks_ready()"]
+    lines += ready
+    lines += ["end", "function __blocks_update(dt)"]
+    lines += update
+    lines += ["end", ""]
+    return "\n".join(lines)
+
+
+def all_node_names(project):
+    names = set()
+    for sc in project.get("scenes", {}).values():
+        for n in sc.get("nodes", []):
+            if n.get("name"):
+                names.add(n["name"])
+    return names
+
+
+def c_string_lines(text):
+    """String C multilinha (cada linha entre aspas, com \\n)."""
+    if text is None:
+        return "NULL"
+    parts = []
+    for line in text.split("\n"):
+        esc = line.replace("\\", "\\\\").replace('"', '\\"')
+        parts.append('  "' + esc + '\\n"')
+    return "\n".join(parts)
+
+
+def script_outputs(project, out_dir):
+    """Escreve script_data.c (Lua embutido), game_logic.cpp (se houver) e pse_config.h.
+    Retorna dict com flags de build: {'lua': bool, 'cpp': bool}."""
+    sc = project.get("scripts") or {}
+    known = all_node_names(project)
+    lua_parts = []
+    if sc.get("blocks"):
+        lua_parts.append(blocks_to_lua(sc["blocks"], known))
+    if sc.get("lua"):
+        lua_parts.append(sc["lua"])
+    has_lua = bool(lua_parts)
+    has_cpp = bool(sc.get("cpp"))
+    lua_text = "\n".join(lua_parts) if has_lua else None
+    with open(os.path.join(out_dir, "script_data.c"), "w", encoding="utf-8") as fh:
+        fh.write('/* Gerado pelo PsEng: scripts Lua (blocos + Lua do usuário). */\n')
+        fh.write('#include <stddef.h>\n')
+        if has_lua:
+            fh.write("const char *ps_lua_source =\n" + c_string_lines(lua_text) + ";\n")
+        else:
+            fh.write("const char *ps_lua_source = NULL;\n")
+    with open(os.path.join(out_dir, "pse_config.h"), "w", encoding="utf-8") as fh:
+        fh.write("/* Gerado pelo PsEng. */\n#define PSE_WITH_LUA %d\n" % (1 if has_lua else 0))
+    if has_cpp:
+        with open(os.path.join(out_dir, "game_logic.cpp"), "w", encoding="utf-8") as fh:
+            fh.write('/* Lógica do jogo em C++ (escrita no editor do PsEng). */\n')
+            fh.write('#include "pseng_script.h"\n\n')
+            fh.write(sc["cpp"])
+            if not sc["cpp"].endswith("\n"):
+                fh.write("\n")
+    return {"lua": has_lua, "cpp": has_cpp}
+
+
+def copy_lua(out_dir):
+    src = os.path.join(RUNTIME, "third_party", "lua")
+    names = []
+    for fn in sorted(os.listdir(src)):
+        if fn.endswith(".c") or fn.endswith(".h"):
+            shutil.copy(os.path.join(src, fn), out_dir)
+            if fn.endswith(".c"):
+                names.append(fn)
+    return names
+
+
 PSP_MAKEFILE = """# Gerado pelo PsEng. Requer PSPSDK (PSPDEV / PSPSDK no PATH).
 TARGET = {target}
 OBJS = pseng_core.o {plat} game_data.o
@@ -281,7 +430,9 @@ include $(PS2SDK)/samples/Makefile.eeglobal
 def copy_runtime(out_dir, target):
     os.makedirs(out_dir, exist_ok=True)
     shutil.copy(os.path.join(RUNTIME, "include", "pseng.h"), out_dir)
+    shutil.copy(os.path.join(RUNTIME, "include", "pseng_script.h"), out_dir)
     shutil.copy(os.path.join(RUNTIME, "src", "pseng_core.c"), out_dir)
+    shutil.copy(os.path.join(RUNTIME, "src", "pseng_script.c"), out_dir)
     shutil.copy(os.path.join(RUNTIME, "platform", TARGETS[target][2]), out_dir)
 
 
@@ -300,15 +451,22 @@ def export(project_path, target, out_dir):
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "game_data.c"), "w", encoding="utf-8") as fh:
         fh.write(data)
+    flags = script_outputs(project, out_dir)
     if target == "host":
         return out_dir
     copy_runtime(out_dir, target)
+    lua_objs = []
+    if flags["lua"]:
+        lua_objs = [fn[:-2] + ".o" for fn in copy_lua(out_dir)]
+    extra = " ".join(lua_objs + (["game_logic.o"] if flags["cpp"] else []))
     tname = re.sub(r"[^0-9A-Za-z_]", "_", project.get("name", "game")) or "game"
     plat = TARGETS[target][2]
     if target == "psp":
         mk = PSP_MAKEFILE.format(target=tname, plat=plat[:-2] + ".o", title=project.get("name", "PsEng Game"))
     else:
         mk = PS2_MAKEFILE.format(target=tname, plat=plat[:-2] + ".o")
+    mk = mk.replace("game_data.o\n", "game_data.o script_data.o " + extra + "\n", 1)
+    mk = mk.replace("pseng_core.o", "pseng_core.o pseng_script.o", 1)
     with open(os.path.join(out_dir, "Makefile"), "w", encoding="utf-8") as fh:
         fh.write(mk)
     return out_dir
@@ -336,17 +494,56 @@ def cmd_export(args):
     print(f"exportado ({args.target}) -> {out}")
 
 
-def cmd_run(args):
+def build_host(project_path, exe_path, tmp):
+    """Gera os arquivos do alvo host em tmp e compila o binário de teste."""
+    export(project_path, "host", tmp)
+    with open(project_path, encoding="utf-8") as fh:
+        project = json.load(fh)
+    has_lua = os.path.exists(os.path.join(tmp, "pse_config.h")) and "PSE_WITH_LUA 1" in open(
+        os.path.join(tmp, "pse_config.h")).read()
+    has_cpp = os.path.exists(os.path.join(tmp, "game_logic.cpp"))
     cc = os.environ.get("CC", "gcc")
+    cxx = os.environ.get("CXX", "g++")
+    inc = ["-I", os.path.join(RUNTIME, "include"), "-I", tmp]
+    flags = ["-std=c99", "-O2", "-Wall", "-Wno-unused-parameter"]
+    objs = []
+    c_srcs = [os.path.join(RUNTIME, "src", "pseng_core.c"),
+              os.path.join(RUNTIME, "src", "pseng_script.c"),
+              os.path.join(RUNTIME, "platform", "pse_host.c"),
+              os.path.join(tmp, "game_data.c"),
+              os.path.join(tmp, "script_data.c")]
+    if has_lua:
+        lua_dir = os.path.join(RUNTIME, "third_party", "lua")
+        c_srcs += [os.path.join(lua_dir, fn) for fn in sorted(os.listdir(lua_dir)) if fn.endswith(".c")]
+        inc += ["-I", lua_dir]
+    for src in c_srcs:
+        obj = os.path.join(tmp, os.path.basename(src) + ".o")
+        extra = ["-DLUA_USE_LINUX"] if (has_lua and os.path.dirname(src).endswith("lua")) else []
+        subprocess.run([cc, *flags, *extra, *inc, "-c", src, "-o", obj], check=True)
+        objs.append(obj)
+    linker = cc
+    if has_cpp:
+        obj = os.path.join(tmp, "game_logic.o")
+        subprocess.run([cxx, "-O2", "-Wall", *inc, "-c", os.path.join(tmp, "game_logic.cpp"), "-o", obj], check=True)
+        objs.append(obj)
+        linker = cxx
+    subprocess.run([linker, "-o", exe_path, *objs, "-lm"], check=True)
+    return exe_path
+
+
+def cmd_build(args):
     with tempfile.TemporaryDirectory() as tmp:
-        export(args.project, "host", tmp)
         exe = os.path.join(tmp, "pseng_host")
-        srcs = [os.path.join(RUNTIME, "src", "pseng_core.c"),
-                os.path.join(RUNTIME, "platform", "pse_host.c"),
-                os.path.join(tmp, "game_data.c")]
-        subprocess.run([cc, "-std=c99", "-O2", "-Wall", "-Wno-unused-parameter",
-                        "-I", os.path.join(RUNTIME, "include"), "-o", exe, *srcs, "-lm"],
-                       check=True)
+        build_host(args.project, exe, tmp)
+        os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+        shutil.copy(exe, args.out)
+    print(f"binário de teste: {args.out}")
+
+
+def cmd_run(args):
+    with tempfile.TemporaryDirectory() as tmp:
+        exe = os.path.join(tmp, "pseng_host")
+        build_host(args.project, exe, tmp)
         os.makedirs(args.out, exist_ok=True)
         env = dict(os.environ, PSENG_OUT=args.out)
         subprocess.run([exe, str(args.frames)], check=True, env=env)
@@ -365,6 +562,10 @@ def main(argv=None):
     pe.add_argument("--target", choices=list(TARGETS), required=True)
     pe.add_argument("-o", "--out", required=True)
     pe.set_defaults(fn=cmd_export)
+    pb = sub.add_parser("build", help="compila o binário de teste do PC")
+    pb.add_argument("project")
+    pb.add_argument("-o", "--out", default="build/pseng_host")
+    pb.set_defaults(fn=cmd_build)
     pr = sub.add_parser("run", help="compila e roda no PC para testes")
     pr.add_argument("project")
     pr.add_argument("--frames", type=int, default=180)

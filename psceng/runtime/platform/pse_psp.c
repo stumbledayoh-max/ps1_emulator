@@ -88,6 +88,9 @@ void pse_platform_present(const uint32_t *argb, int width, int height)
 
 void pse_platform_shutdown(void) {}
 
+/* Sem console na tela: o log de scripts é descartado no PSP por enquanto. */
+void pse_platform_log(const char *text) { (void)text; }
+
 int main(int argc, char **argv)
 {
     (void)argc; (void)argv;

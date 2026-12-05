@@ -41,10 +41,35 @@ const out = (msg, cls = "") => {
   el.appendChild(s); el.scrollTop = el.scrollHeight;
 };
 
+const CPP_TEMPLATE = `// C++ do jogo. A API é a mesma dos bloquinhos e da Lua.
+#include <cstdio>
+
+static int g_frames = 0;
+
+extern "C" void pse_cpp_ready(void) {
+    pse_print("c++: pronto");
+}
+
+extern "C" void pse_cpp_update(float dt) {
+    (void)dt;
+    g_frames++;
+}
+`;
+const OPS = {
+  set_pos:     { label: "definir posição", fields: ["node", "x", "y"] },
+  move:        { label: "mover em", fields: ["node", "dx", "dy"] },
+  set_vel:     { label: "definir velocidade", fields: ["node", "x", "y"] },
+  if_pressed:  { label: "se botão apertado", fields: ["button"], branch: true },
+  if_grounded: { label: "se no chão", fields: ["node"], branch: true },
+  print:       { label: "imprimir", fields: ["text"] },
+};
+const BUTTONS = ["up", "down", "left", "right", "cross", "circle", "start", "select"];
+
 function defaultProject() {
   return {
     format: "psceng-project", version: 1, name: "Novo Projeto", mainScene: "main",
     assets: {},
+    scripts: { blocks: [], lua: "", cpp: CPP_TEMPLATE },
     scenes: { main: { clearColor: "#202030", nodes: [
       { id: "cam", name: "Camera3D", type: "camera3d", parent: null, pos: [0, 2, 5], rot: [-15, 0, 0], scale: [1, 1, 1], fov: 60 },
     ] } },
@@ -286,6 +311,114 @@ function importProject(file) {
     } catch (e) { out("falha ao importar: " + e.message, "err"); }
   };
   r.readAsText(file);
+}
+
+/* ---------- editor de scripts (modal) ---------- */
+let scriptTab = "blocks";
+function ensureScripts() {
+  project.scripts = project.scripts || {};
+  project.scripts.blocks = project.scripts.blocks || [];
+  if (project.scripts.lua === undefined) project.scripts.lua = "";
+  if (project.scripts.cpp === undefined) project.scripts.cpp = CPP_TEMPLATE;
+}
+function allNodeNames() {
+  const names = new Set();
+  for (const sc of Object.values(project.scenes)) for (const n of sc.nodes) if (n.name) names.add(n.name);
+  return [...names];
+}
+function openScripts() { ensureScripts(); $("#script-modal").classList.remove("hidden"); renderScripts(); }
+function closeScripts() { $("#script-modal").classList.add("hidden"); changed(); }
+function renderScripts() {
+  document.querySelectorAll("[data-stab]").forEach((b) => b.classList.toggle("active", b.dataset.stab === scriptTab));
+  const body = $("#script-body");
+  if (scriptTab === "blocks") return renderBlocks(body);
+  if (scriptTab === "lua") {
+    body.innerHTML = `<div style="color:var(--dim);margin-bottom:6px">Lua puro. Roda depois dos bloquinhos. Funções: on_ready() e on_update(dt).</div>
+      <textarea class="code" id="ta-lua" spellcheck="false">${esc(project.scripts.lua)}</textarea>`;
+    $("#ta-lua").oninput = (e) => { project.scripts.lua = e.target.value; save(); };
+  } else if (scriptTab === "cpp") {
+    body.innerHTML = `<div style="color:var(--dim);margin-bottom:6px">C++ compilado junto com o jogo (game_logic.cpp). Use extern "C" nos hooks.</div>
+      <textarea class="code" id="ta-cpp" spellcheck="false">${esc(project.scripts.cpp)}</textarea>`;
+    $("#ta-cpp").oninput = (e) => { project.scripts.cpp = e.target.value; save(); };
+  } else {
+    body.innerHTML = `<div class="help">
+      <p>Os três tipos de script usam as mesmas funções.</p>
+      <pre>pse.get_pos("Nome") -> x, y
+pse.set_pos("Nome", x, y)      pse.move("Nome", dx, dy)
+pse.set_vel("Nome", vx, vy)    -- corpos dinâmicos
+pse.grounded("Nome") -> bool
+pse.pressed("right") -> bool   -- up down left right cross circle start select
+pse.print(texto)   pse.time() -> segundos</pre>
+      <p>C++ (game_logic.cpp): <code>pse_get_pos</code>, <code>pse_set_pos</code>, <code>pse_move</code>, <code>pse_set_vel</code>, <code>pse_grounded</code>, <code>pse_pressed</code>, <code>pse_print</code>, <code>pse_time</code>. Hooks: <code>pse_cpp_ready()</code> e <code>pse_cpp_update(float dt)</code>.</p>
+      <p>Bloquinhos geram Lua automaticamente. Nomes de nós precisam existir em alguma cena.</p></div>`;
+  }
+}
+function renderBlocks(body) {
+  const events = project.scripts.blocks;
+  const names = allNodeNames();
+  const nodeList = `<datalist id="node-names">${names.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>`;
+  let h = nodeList + `<div style="margin-bottom:8px"><select id="ev-new"><option value="ready">Ao iniciar (1º quadro)</option><option value="update">A cada quadro</option></select>
+    <button id="ev-add">+ Evento</button></div>`;
+  events.forEach((ev, i) => {
+    h += `<div class="ev"><div class="ev-head"><b>${ev.on === "ready" ? "Ao iniciar" : "A cada quadro"}</b>
+      <span style="flex:1"></span><button data-evdel="${i}">✕ evento</button></div><div data-evbody="${i}" style="padding:6px"></div></div>`;
+  });
+  if (!events.length) h += `<div style="color:var(--dim)">Nenhum evento. Adicione um evento para começar.</div>`;
+  body.innerHTML = h;
+  $("#ev-add").onclick = () => { events.push({ on: $("#ev-new").value, body: [] }); save(); renderScripts(); };
+  body.querySelectorAll("[data-evdel]").forEach((b) => (b.onclick = () => { events.splice(+b.dataset.evdel, 1); save(); renderScripts(); }));
+  events.forEach((ev, i) => renderStmts(body.querySelector(`[data-evbody="${i}"]`), ev.body, names));
+}
+function renderStmts(container, list, names) {
+  list.forEach((st, idx) => {
+    const row = document.createElement("div");
+    row.className = "blk" + (container.classList.contains("nest-wrap") ? " nest" : "");
+    const opts = Object.entries(OPS).map(([k, v]) => `<option value="${k}" ${k === st.op ? "selected" : ""}>${v.label}</option>`).join("");
+    let inner = `<select data-f="op">${opts}</select>`;
+    const def = OPS[st.op];
+    for (const f of def.fields) {
+      if (f === "node") inner += `<input data-f="node" list="node-names" placeholder="nó" value="${esc(st.node || "")}">`;
+      else if (f === "button") inner += `<select data-f="button">${BUTTONS.map((b) => `<option ${b === st.button ? "selected" : ""}>${b}</option>`).join("")}</select>`;
+      else if (f === "text") inner += `<input class="wide" data-f="text" placeholder="texto" value="${esc(st.text || "")}">`;
+      else inner += `<label style="color:var(--dim)">${f}</label><input data-f="${f}" type="number" step="any" style="width:70px" value="${st[f] ?? 0}">`;
+    }
+    inner += `<span style="flex:1"></span><button data-mv="-1">↑</button><button data-mv="1">↓</button><button data-rm="1">✕</button>`;
+    row.innerHTML = inner;
+    row.querySelectorAll("[data-f]").forEach((el) => (el.onchange = () => {
+      const f = el.dataset.f;
+      if (f === "op") { st.op = el.value; for (const k of Object.keys(st)) if (k !== "op") delete st[k]; save(); renderScripts(); return; }
+      st[f] = el.type === "number" ? +el.value || 0 : el.value; save();
+    }));
+    row.querySelectorAll("[data-mv]").forEach((b) => (b.onclick = () => {
+      const j = idx + +b.dataset.mv; if (j < 0 || j >= list.length) return;
+      [list[idx], list[j]] = [list[j], list[idx]]; save(); renderScripts();
+    }));
+    row.querySelector("[data-rm]").onclick = () => { list.splice(idx, 1); save(); renderScripts(); };
+    container.appendChild(row);
+    if (def.branch) {
+      const sub = document.createElement("div");
+      sub.className = "nest-wrap";
+      sub.style.marginLeft = "18px";
+      container.appendChild(sub);
+      st.body = st.body || [];
+      renderStmts(sub, st.body, names);
+      if (st.op === "if_pressed" || st.op === "if_grounded") {
+        st.else = st.else || [];
+        const le = document.createElement("div");
+        le.className = "blk-else"; le.textContent = "senão:";
+        container.appendChild(le);
+        const sub2 = document.createElement("div");
+        sub2.className = "nest-wrap";
+        sub2.style.marginLeft = "18px";
+        container.appendChild(sub2);
+        renderStmts(sub2, st.else, names);
+      }
+    }
+  });
+  const addRow = document.createElement("div");
+  addRow.innerHTML = `<button data-addblk="1">+ bloco</button>`;
+  container.appendChild(addRow);
+  addRow.querySelector("button").onclick = () => { list.push({ op: "print", text: "" }); save(); renderScripts(); };
 }
 
 const MENUS = {
@@ -535,7 +668,9 @@ document.querySelectorAll("[data-menu]").forEach((b) => b.addEventListener("clic
 document.addEventListener("click", (e) => { if (!e.target.closest("#dropdown,[data-menu]")) $("#dropdown").classList.add("hidden"); });
 $("#btn-2d").onclick = () => setMode("2d");
 $("#btn-3d").onclick = () => setMode("3d");
-$("#btn-script").onclick = () => out("Scripts ainda não existem no PsEng: a lógica de jogo é escrita em C no runtime.", "err");
+$("#btn-script").onclick = openScripts;
+$("#script-close").onclick = closeScripts;
+document.querySelectorAll("[data-stab]").forEach((b) => (b.onclick = () => { scriptTab = b.dataset.stab; renderScripts(); }));
 $("#btn-lib").onclick = () => out("Biblioteca de ativos: em breve.", "err");
 $("#btn-play").onclick = play;
 $("#btn-stop").onclick = stop;
@@ -548,6 +683,7 @@ for (const [k, v] of Object.entries(NODE_TYPES)) addSel.insertAdjacentHTML("befo
 window.addEventListener("resize", () => { resize(); renderAll(false); });
 
 project = load();
+ensureScripts();
 sceneName = project.mainScene in project.scenes ? project.mainScene : Object.keys(project.scenes)[0];
 resize();
 out("PsEng editor pronto. Projeto: " + project.name);
