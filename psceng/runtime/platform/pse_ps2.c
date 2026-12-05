@@ -87,7 +87,7 @@ void pse_platform_present(const uint32_t *argb, int width, int height)
     /* TODO(hardware): hoje a textura é realocada na VRAM a cada quadro. Trocar
      * por envio de pixels sobre a mesma alocação (gsKit_texture_send) antes de
      * usar em jogos longos, para não esgotar a VRAM de 4 MB. */
-    tex.Mem = g_abgr;
+    tex.Mem = (u32 *)g_abgr;   /* GSTEXTURE.Mem é u32*; mesma largura de 32 bits */
     tex.Width = width;
     tex.Height = height;
     gsKit_texture_upload(gs, &tex);

@@ -19,6 +19,8 @@ for d in "$PSPSDK_DIR" "$PS2SDK_DIR" "$GSKIT_DIR"; do
 done
 
 dirs_with_headers() { find "$@" -name '*.h' -exec dirname {} \; | sort -u | sed 's/^/-I/'; }
+# Erros que o GCC 14 (toolchains ps2dev/pspdev atuais) já trata como erro por padrão.
+ERRS="-Werror=incompatible-pointer-types -Werror=int-conversion -Werror=implicit-function-declaration -Werror=return-type"
 PSP_INC=$(dirs_with_headers "$PSPSDK_DIR/src")
 PS2_INC=$(dirs_with_headers "$PS2SDK_DIR/common" "$PS2SDK_DIR/ee" "$GSKIT_DIR/ee")
 
@@ -28,12 +30,12 @@ python3 "$ROOT/cli/psceng.py" export "$ROOT/examples/scripts_demo/project.json" 
 fails=0
 for f in "$WORK"/psp/*.c; do
   # shellcheck disable=SC2086
-  gcc -std=gnu11 -fsyntax-only -w -I"$WORK/psp" $PSP_INC "$f" 2>"$WORK/err.txt" \
+  gcc -std=gnu11 -fsyntax-only -Wall $ERRS -Wno-unused-parameter -I"$WORK/psp" $PSP_INC "$f" 2>"$WORK/err.txt" \
     || { fails=$((fails+1)); echo "PSP ERRO: $(basename "$f")"; head -5 "$WORK/err.txt"; }
 done
 for f in "$WORK"/ps2/*.c; do
   # shellcheck disable=SC2086
-  gcc -std=gnu11 -D_EE -fsyntax-only -w -I"$WORK/ps2" $PS2_INC "$f" 2>"$WORK/err.txt" \
+  gcc -std=gnu11 -D_EE -fsyntax-only -Wall $ERRS -Wno-unused-parameter -I"$WORK/ps2" $PS2_INC "$f" 2>"$WORK/err.txt" \
     || { fails=$((fails+1)); echo "PS2 ERRO: $(basename "$f")"; head -5 "$WORK/err.txt"; }
 done
 
