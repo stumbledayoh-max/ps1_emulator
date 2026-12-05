@@ -415,6 +415,8 @@ PSP_EBOOT = EBOOT.PBP
 PSPSDK = $(shell psp-config --pspsdk-path)
 LIBS = -lpspgu -lpspctrl -lpspdisplay -lpspdebug -lm
 include $(PSPSDK)/lib/build.mak
+# build.mak só gera o .elf em `all`; o EBOOT.PBP precisa ser pedido explicitamente.
+all: $(PSP_EBOOT)
 """
 
 PS2_MAKEFILE = """# Gerado pelo PsEng. Requer PS2SDK + gsKit (PS2DEV no ambiente).

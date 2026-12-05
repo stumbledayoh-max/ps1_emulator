@@ -10,14 +10,21 @@ IMAGE=$2
 ABS=$(cd "$DIR" && pwd)
 
 docker pull "$IMAGE" >/dev/null || echo "::warning::docker pull $IMAGE falhou"
-docker run --rm -v "$ABS:/src" -w /src "$IMAGE" sh -c '
+docker run --rm --user root -v "$ABS:/src" -w /src "$IMAGE" sh -c '
   if ! command -v make >/dev/null 2>&1; then
-    echo "make ausente na imagem: instalando"
-    (apt-get update -qq && apt-get install -y -qq make) >/dev/null 2>&1 || echo "falha ao instalar make"
+    echo "make ausente na imagem: $(head -1 /etc/os-release 2>/dev/null)"
+    if command -v apt-get >/dev/null 2>&1; then
+      apt-get update -qq && apt-get install -y -qq make || echo "apt-get falhou"
+    elif command -v apk >/dev/null 2>&1; then
+      apk add --no-cache make || echo "apk falhou"
+    else
+      echo "sem apt-get nem apk para instalar make"
+    fi
   fi
   echo "make: $(command -v make) ($(make --version 2>/dev/null | head -1))"
   make > /src/make.log 2>&1
   rc=$?
+  [ "$rc" -eq 127 ] && echo "make não executou (rc=127): $(cat /src/make.log)"
   echo "--- fim do make (rc=$rc), últimas 60 linhas:"
   tail -n 60 /src/make.log
   exit $rc
