@@ -8,11 +8,11 @@
  *
  * Out-of-the-box Original PS5 System Interface (NO games installed):
  *  - Boot Screen: Official PlayStation Family Mark inside concentric circle +
- *    floating golden-amber particles ("Pressione o botao PS no seu controle.")
+ *    floating golden-amber particles ("Pressione o botão PS no seu controle.")
  *  - User Login Screen ("Bem-vindo de volta ao PlayStation")
  *  - Clean Games Tab (System items only: PlayStation Store, Boas-vindas,
- *    PlayStation Plus, Remote Play, Galeria de Midia, Biblioteca de Jogos: 0)
- *  - Clean Media Tab (TV e Video, Musica, Galeria de Midia, Todos os Apps)
+ *    PlayStation Plus, Remote Play, Galeria de Mídia, Biblioteca de Jogos: 0)
+ *  - Clean Media Tab (TV e Video, Musica, Galeria de Mídia, Todos os Apps)
  *  - Official PS5 Control Center Dock (SELECT / START) with Rest Mode
  *  - Full PS5 System Settings Menu (Triangle or Top-Right Gear Icon)
  * ============================================================================
@@ -567,6 +567,7 @@ enum {
     BG_STORE,
     BG_PLUS,
     BG_MEDIA,
+    BG_SETTINGS,
     BG_COUNT
 };
 
@@ -617,8 +618,16 @@ static Texture *g_iconLg[ICON_COUNT];
 static Texture *g_iconSm[ICON_COUNT];
 static Texture *g_texBootBtn = NULL;
 static Texture *g_texAvatar  = NULL;
+static Texture *g_texAvatarLg = NULL;
+static Texture *g_dockIcons[10];
 
 static const SysItem g_homeItems[] = {
+    {
+        "plus", "PlayStation Plus", "SERVICOS PLAYSTATION", "PlayStation Plus",
+        "Multijogador online, armazenamento em nuvem de 100 GB e beneficios.", "Ver Planos",
+        BG_PLUS, ICON_PLUS, MODAL_PLUS,
+        "NUVEM PS5", "100,0 GB Disponiveis", "Sincronizacao automatica ativa"
+    },
     {
         "store", "PlayStation Store", "PLAYSTATION NETWORK", "PlayStation Store",
         "Descubra novidades, complementos e recursos para o seu console PS5.", "Abrir",
@@ -632,22 +641,16 @@ static const SysItem g_homeItems[] = {
         "ARMAZENAMENTO DO CONSOLE", "667,2 GB Livres", "Nenhum jogo instalado no SSD"
     },
     {
-        "plus", "PlayStation Plus", "SERVICOS PLAYSTATION", "PlayStation Plus",
-        "Multijogador online, armazenamento em nuvem de 100 GB e beneficios.", "Ver Planos",
-        BG_PLUS, ICON_PLUS, MODAL_PLUS,
-        "NUVEM PS5", "100,0 GB Disponiveis", "Sincronizacao automatica ativa"
+        "gallery", "Galeria de Mídia", "CAPTURAS DO SISTEMA", "Galeria de Mídia",
+        "Visualize capturas de tela e videoclipes gravados pelo botão Criar.", "Abrir Galeria",
+        BG_MEDIA, ICON_GALLERY, MODAL_GALLERY,
+        "CAPTURAS", "0 Capturas Salvas", "Pressione Criar para capturar"
     },
     {
         "remote", "Remote Play", "CONECTIVIDADE DO SISTEMA", "PS Remote Play",
         "Transmita e controle a interface do seu PS5 remotamente na rede local.", "Vincular Dispositivo",
         BG_HOME, ICON_REMOTE, MODAL_REMOTE,
         "USO REMOTO", "Pronto para Parear", "Codigo de 8 digitos disponivel"
-    },
-    {
-        "gallery", "Galeria de Midia", "CAPTURAS DO SISTEMA", "Galeria de Midia",
-        "Visualize capturas de tela e videoclipes gravados pelo botao Criar.", "Abrir Galeria",
-        BG_MEDIA, ICON_GALLERY, MODAL_GALLERY,
-        "CAPTURAS", "0 Capturas Salvas", "Pressione Criar para capturar"
     },
     {
         "library", "Biblioteca de Jogos", "COLECAO DO CONSOLE", "Biblioteca de Jogos",
@@ -672,10 +675,10 @@ static const SysItem g_mediaItems[] = {
         "TEMPEST 3D AUDIO", "Motor 3D Ativo", "Espacializacao para fones"
     },
     {
-        "captures", "Galeria de Midia", "BOTAO CRIAR", "Galeria de Midia",
+        "captures", "Galeria de Mídia", "BOTAO CRIAR", "Galeria de Mídia",
         "Suas fotos e gravacoes do sistema PS5 organizadas por data.", "Abrir",
         BG_MEDIA, ICON_GALLERY, MODAL_GALLERY,
-        "FAVORITOS", "Album Vazio", "0 itens na Galeria de Midia"
+        "FAVORITOS", "Album Vazio", "0 itens na Galeria de Mídia"
     },
     {
         "allapps", "Todos os Aplicativos", "BIBLIOTECA DE MIDIA", "Todos os Aplicativos",
@@ -696,12 +699,12 @@ typedef struct {
 static const CCItem g_ccItems[] = {
     { "home",     "HM", "Inicio",       "Voltar para a tela inicial do sistema PS5" },
     { "switch",   "SW", "Alternador",   "Nenhum jogo aberto em segundo plano" },
-    { "notif",    "NT", "Notificacoes", "Software do sistema PS5 atualizado" },
+    { "notif",    "NT", "Notificações", "Software do sistema PS5 atualizado" },
     { "gamebase", "GB", "Game Base",    "Grupos de voz, mensagens e amigos PSN" },
     { "music",    "MU", "Musica",       "Som ambiente original do sistema PS5" },
     { "sound",    "SO", "Som",          "Volume da TV / Fones e Audio 3D Tempest" },
     { "mic",      "MC", "Microfone",    "Microfone do controle DualSense" },
-    { "acc",      "DS", "Acessorios",   "Controle Sem Fio DualSense (100%)" },
+    { "acc",      "DS", "Acessórios",   "Controle Sem Fio DualSense (100%)" },
     { "profile",  "PR", "Perfil",       "Usuario 1 (Online na PlayStation Network)" },
     { "power",    "PW", "Energia",      "Modo de Repouso, Reiniciar ou Desligar" }
 };
@@ -731,7 +734,7 @@ static SettingCat g_settings[] = {
         }
     },
     {
-        "Usuarios e Contas",
+        "Usuários e Contas",
         "Conta PSN, perfil, privacidade e opcoes de login",
         {
             { "Usuario Atual", "Usuario 1 (Principal)", 0 },
@@ -756,7 +759,7 @@ static SettingCat g_settings[] = {
         {
             { "Capacidade Utilizavel (SSD)", "667,2 GB", 0 },
             { "Jogos e Aplicativos", "0,0 MB (Sem jogos)", 0 },
-            { "Galeria de Midia", "0,0 MB", 0 },
+            { "Galeria de Mídia", "0,0 MB", 0 },
             { "Espaco Livre Disponivel", "667,2 GB (100%)", 0 }
         }
     },
@@ -781,13 +784,13 @@ static SettingCat g_settings[] = {
         }
     },
     {
-        "Acessorios",
+        "Acessórios",
         "Controle Sem Fio DualSense, resposta tatil e gatilhos",
         {
             { "Intensidade da Vibracao", "Forte (Padrao)", 0 },
             { "Intensidade do Efeito de Gatilho", "Forte (Padrao)", 0 },
             { "Brilho dos Indicadores do Controle", "Padrao", 0 },
-            { "Desligar Acessorios Apos", "30 Minutos", 0 }
+            { "Desligar Acessórios Apos", "30 Minutos", 0 }
         }
     }
 };
@@ -800,7 +803,7 @@ static int g_state = STATE_BOOT;
 static int g_activeTab = 0; /* 0 = Jogos, 1 = Midia */
 static int g_focusZone = ZONE_CAROUSEL;
 static int g_topIdx = 1;    /* 0 = Search, 1 = Settings, 2 = Profile */
-static int g_gameIdx = 1;   /* Start on "Boas-vindas" clean PS5 hub */
+static int g_gameIdx = 2;   /* Start on "Boas-vindas" clean PS5 hub */
 static int g_mediaIdx = 0;
 static int g_actionIdx = 0; /* 0 = Primary CTA, 1 = (...) Options */
 
@@ -920,7 +923,7 @@ static void render_boot(void) {
 
     int pulse = (int)(185.0f + 65.0f * sinf((float)g_animTick * 0.06f));
     const char *promptStr = g_langPT
-        ? "Pressione o botao PS no seu controle."
+        ? "Pressione o botão PS no seu controle."
         : "Press the PS button on your controller.";
     print_center(240, 58, promptStr, 0.56f, RGBA(235, 238, 248, pulse));
 
@@ -929,7 +932,7 @@ static void render_boot(void) {
     draw_circle_outline(240.0f, 146.0f, rPulse, RGBA(255, 255, 255, 85), 36);
 
     if (g_texBootBtn) {
-        blit_texture(g_texBootBtn, 240.0f - 31.0f, 146.0f - 31.0f, C_WHITE);
+        blit_texture(g_texBootBtn, 240.0f - 38.0f, 146.0f - 38.0f, C_WHITE);
     } else {
         draw_circle_outline(240.0f, 146.0f, 28.0f, C_WHITE, 36);
         draw_circle_fill(240.0f, 146.0f, 22.0f, C_WHITE, 36);
@@ -946,17 +949,14 @@ static void render_login(void) {
     update_and_draw_particles(1);
 
     print_center(240, 32, g_langPT ? "Bem-vindo de volta ao PlayStation" : "Welcome Back to PlayStation", 0.66f, C_WHITE);
-    print_center(240, 54, g_langPT ? "Quem esta usando este controle?" : "Who is using this controller?", 0.48f, C_MUTED);
+    print_center(240, 54, g_langPT ? "Quem está usando este controle?" : "Who is using this controller?", 0.48f, C_MUTED);
 
-    draw_circle_fill(240.0f, 126.0f, 30.0f, RGBA(34, 46, 74, 245), 36);
-    draw_circle_outline(240.0f, 126.0f, 31.0f, C_WHITE, 36);
-    if (g_texAvatar) {
-        blit_texture(g_texAvatar, 240.0f - 9.0f, 126.0f - 9.0f, C_WHITE);
-    }
-
-    print_center(240, 166, "Usuario 1", 0.60f, C_WHITE);
-    print_center(240, 186, g_langPT ? "[X] Entrar no Sistema" : "[X] Sign In", 0.47f, C_PS_GLOW);
-    print_center(240, 236, g_langPT ? "+ Adicionar Usuario     Opcoes de Energia" : "+ Add User     Power Options", 0.42f, C_MUTED);
+    draw_circle_outline(173.0f, 126.0f, 24.0f, C_MUTED, 36);
+    print_center(173, 108, "+", 1.0f, C_WHITE);
+    print_center(173, 163, "Adicionar usuário", 0.38f, C_MUTED);
+    if (g_texAvatarLg) blit_texture(g_texAvatarLg, 216.0f, 92.0f, C_WHITE);
+    print_center(250, 166, "Usuário 1", 0.55f, C_WHITE);
+    print_center(240, 237, "✕ Selecionar", 0.42f, C_MUTED);
 }
 
 static void render_top_bar(void) {
@@ -964,13 +964,9 @@ static void render_top_bar(void) {
     uint32_t mCol = (g_activeTab == 1) ? C_WHITE : C_MUTED;
 
     print_txt(22, 10, g_langPT ? "Jogos" : "Games", (g_activeTab == 0) ? 0.62f : 0.56f, gCol, 1);
-    print_txt(80, 10, g_langPT ? "Midia" : "Media", (g_activeTab == 1) ? 0.62f : 0.56f, mCol, 1);
+    print_txt(80, 10, g_langPT ? "Mídia" : "Media", (g_activeTab == 1) ? 0.62f : 0.56f, mCol, 1);
 
-    if (g_activeTab == 0) {
-        draw_rect_fill(22, 29, 38, 2, C_WHITE);
-    } else {
-        draw_rect_fill(80, 29, 36, 2, C_WHITE);
-    }
+
 
     /* Search, Settings Gear, User Avatar, Clock */
     const int iconX[3] = { 340, 366, 394 };
@@ -1039,6 +1035,27 @@ static void render_carousel(const SysItem *list, int count, int selIdx) {
 
 static void render_system_details(const SysItem *item) {
     int leftX = 24;
+    if (item->iconId == ICON_EXPLORE) {
+        print_txt(24, 103, "Boas-vindas", 0.70f, C_WHITE, 1);
+        draw_pill(24, 136, 133, 86, C_GLASS_DARK, 0, 0);
+        print_txt(33, 145, "Armazenamento", 0.45f, C_WHITE, 1);
+        print_txt(33, 163, "667,2 GB livres", 0.50f, C_WHITE, 1);
+        draw_rect_fill(33, 186, 112, 5, C_BAR_BG);
+        draw_rect_fill(33, 186, 8, 5, C_PS_GLOW);
+        print_txt(33, 200, "Jogos e aplicativos", 0.34f, C_MUTED, 1);
+        draw_pill(164, 136, 92, 86, C_GLASS_DARK, 0, 0);
+        print_txt(173, 145, "Troféus", 0.45f, C_WHITE, 1);
+        print_txt(173, 174, "0    0    0    0", 0.39f, C_OFFWHITE, 1);
+        draw_pill(263, 136, 90, 86, C_GLASS_DARK, 0, 0);
+        print_txt(271, 145, "Acessórios", 0.43f, C_WHITE, 1);
+        draw_circle_outline(307, 184, 19, C_GREEN, 32);
+        if (g_dockIcons[7]) blit_texture(g_dockIcons[7], 299, 176, C_WHITE);
+        draw_pill(360, 136, 96, 86, C_GLASS_DARK, 0, 0);
+        print_txt(368, 145, "PlayStation", 0.42f, C_WHITE, 1);
+        print_txt(368, 163, "Store", 0.50f, C_WHITE, 1);
+        print_txt(368, 200, "Descubra mais", 0.35f, C_MUTED, 1);
+        return;
+    }
 
     print_txt(leftX, 114, item->kicker, 0.40f, C_PS_GLOW, 1);
     print_txt(leftX, 130, item->logoMain, 0.74f, C_WHITE, 1);
@@ -1064,10 +1081,7 @@ static void render_system_details(const SysItem *item) {
     print_txt(tx + 10, ty + 20, item->cardTitle, 0.46f, C_WHITE,   1);
     print_txt(tx + 10, ty + 36, item->cardSub,   0.38f, C_MUTED,   1);
 
-    if (!g_ccOpen) {
-        draw_rect_fill(0, 251, SCR_W, 21, RGBA(4, 6, 12, 180));
-        print_txt(14, 254, "[L/R] Jogos/Midia   [X] Abrir   [/\\] Configuracoes   [SELECT] Botao PS", 0.40f, C_MUTED, 1);
-    }
+
 }
 
 static void render_control_center(void) {
@@ -1106,82 +1120,43 @@ static void render_control_center(void) {
     int dockW = CC_ITEM_COUNT * 40 + 12;
     int dockX = (SCR_W - dockW) / 2;
     int dockY = 198;
-    draw_pill(dockX, dockY, dockW, 38, C_GLASS_DARK, RGBA(255, 255, 255, 65), 1);
-
     for (int i = 0; i < CC_ITEM_COUNT; i++) {
         int ix = dockX + 8 + i * 40;
         int iy = dockY + 5;
-        int isSel = (i == g_ccIdx);
-        if (isSel) {
-            draw_pill(ix, iy, 34, 28, C_WHITE, C_PS_GLOW, 1);
-            print_center(ix + 17, iy + 6, g_ccItems[i].code, 0.46f, C_BLACK);
-        } else {
-            draw_pill(ix, iy, 34, 28, C_GLASS_PILL, 0, 0);
-            print_center(ix + 17, iy + 6, g_ccItems[i].code, 0.44f, C_OFFWHITE);
-        }
+        if (i == g_ccIdx) draw_circle_fill(ix + 17, iy + 14, 16, RGBA(95, 105, 125, 210), 24);
+        if (g_dockIcons[i]) blit_texture(g_dockIcons[i], ix + 9, iy + 6, C_WHITE);
     }
 
     char infoLine[160];
     snprintf(infoLine, sizeof(infoLine), "%s  -  %s", g_ccItems[g_ccIdx].label, g_ccItems[g_ccIdx].desc);
     print_center(240, 241, infoLine, 0.43f, C_WHITE);
-    print_center(240, 256, "[X] Confirmar   [O] ou [SELECT] Fechar Control Center", 0.39f, C_MUTED);
+    
 }
 
 static void render_settings(void) {
-    if (g_bgTex[BG_HOME]) {
-        blit_texture(g_bgTex[BG_HOME], 0.0f, 0.0f, C_WHITE);
+    if (g_bgTex[BG_SETTINGS]) blit_texture(g_bgTex[BG_SETTINGS], 0, 0, C_WHITE);
+    else draw_rect_fill(0, 0, SCR_W, SCR_H, C_BLACK);
+    print_txt(30, 14, g_setInRows ? g_settings[g_setCatIdx].cat : "Configurações", 0.78f, C_WHITE, 1);
+    char clk[16]; get_clock_str(clk, sizeof(clk)); print_txt(428, 14, clk, 0.50f, C_OFFWHITE, 1);
+    if (!g_setInRows) {
+        for (int i=0; i<SETTINGS_CAT_COUNT; i++) {
+            int y = 48 + i*28;
+            if (i == g_setCatIdx) draw_rect_outline(30, y, 420, 26, C_WHITE);
+            draw_rect_fill(43, y+25, 394, 1, RGBA(255,255,255,35));
+            print_txt(54, y+5, g_settings[i].cat, 0.49f, C_WHITE, 1);
+        }
     } else {
-        draw_rect_fill(0, 0, SCR_W, SCR_H, C_BLACK);
-    }
-    draw_rect_fill(0, 0, SCR_W, SCR_H, RGBA(6, 10, 20, 218));
-
-    print_txt(22, 12, g_langPT ? "Configuracoes" : "Settings", 0.70f, C_WHITE, 1);
-    char clk[16];
-    get_clock_str(clk, sizeof(clk));
-    print_txt(428, 14, clk, 0.55f, C_OFFWHITE, 1);
-    draw_rect_fill(22, 36, 436, 1, RGBA(255, 255, 255, 45));
-
-    int leftX = 20;
-    for (int i = 0; i < SETTINGS_CAT_COUNT; i++) {
-        int ry = 44 + i * 28;
-        int isSel = (i == g_setCatIdx);
-        if (isSel) {
-            uint32_t fill = (!g_setInRows) ? C_WHITE : C_GLASS_PILL;
-            uint32_t tc   = (!g_setInRows) ? C_BLACK : C_WHITE;
-            draw_pill(leftX, ry, 144, 24, fill, C_PS_GLOW, 1);
-            print_txt(leftX + 10, ry + 4, g_settings[i].cat, 0.45f, tc, g_setInRows);
-        } else {
-            draw_pill(leftX, ry, 144, 24, RGBA(18, 24, 38, 150), 0, 0);
-            print_txt(leftX + 10, ry + 4, g_settings[i].cat, 0.44f, C_MUTED, 1);
+        SettingCat *cat = &g_settings[g_setCatIdx];
+        print_txt(30, 48, cat->sub, 0.40f, C_MUTED, 1);
+        for (int j=0; j<4; j++) {
+            int y=78+j*37;
+            if (j==g_setRowIdx) draw_rect_outline(30,y,420,34,C_WHITE);
+            draw_rect_fill(30,y+34,420,1,RGBA(255,255,255,35));
+            print_txt(40,y+9,cat->rows[j].k,0.43f,C_WHITE,1);
+            float w=text_width(cat->rows[j].v,0.40f);
+            print_txt(440-(int)w,y+9,cat->rows[j].v,0.40f,C_MUTED,1);
         }
     }
-
-    SettingCat *cat = &g_settings[g_setCatIdx];
-    int rx = 176;
-    print_txt(rx, 42, cat->cat, 0.58f, C_PS_GLOW, 1);
-    print_txt(rx, 60, cat->sub, 0.39f, C_MUTED, 1);
-
-    for (int j = 0; j < 4; j++) {
-        int ry = 80 + j * 37;
-        int isRowSel = (g_setInRows && j == g_setRowIdx);
-        draw_pill(rx, ry, 284, 31, isRowSel ? C_GLASS_SEL : C_GLASS_CARD, C_PS_GLOW, isRowSel);
-        uint32_t kCol = isRowSel ? C_BLACK : C_WHITE;
-        uint32_t vCol = isRowSel ? C_PS_BLUE : C_PS_GLOW;
-        print_txt(rx + 10, ry + 7, cat->rows[j].k, 0.43f, kCol, !isRowSel);
-
-        float vw = text_width(cat->rows[j].v, 0.43f);
-        print_txt(rx + 274 - (int)vw, ry + 7, cat->rows[j].v, 0.43f, vCol, !isRowSel);
-    }
-
-    if (g_setCatIdx == 3) {
-        draw_rect_fill(rx, 232, 284, 7, C_BAR_BG);
-        draw_rect_fill(rx, 232, 8,   7, C_PS_BLUE);
-    }
-
-    draw_rect_fill(0, 251, SCR_W, 21, RGBA(4, 6, 12, 195));
-    print_txt(18, 254, g_setInRows
-        ? "[X] Alternar Valor   [O] Voltar Categorias"
-        : "[Direita / X] Entrar   [O] Voltar para a Tela Inicial", 0.40f, C_MUTED, 1);
 }
 
 static void render_modal(const SysItem *curItem) {
@@ -1200,7 +1175,7 @@ static void render_modal(const SysItem *curItem) {
         print_txt(80, 160, "Esta e a interface limpa original de fabrica do PS5.", 0.42f, C_PS_GLOW, 1);
     } else if (g_modalType == MODAL_GALLERY) {
         print_txt(80, 120, "Nenhuma captura de tela ou videoclipe salvo.", 0.48f, C_WHITE, 1);
-        print_txt(80, 140, "Use o botao Criar no controle DualSense para gravar.", 0.42f, C_MUTED, 1);
+        print_txt(80, 140, "Use o botão Criar no controle DualSense para gravar.", 0.42f, C_MUTED, 1);
     } else if (g_modalType == MODAL_REMOTE) {
         print_txt(80, 118, "Codigo de Vinculacao do PS Remote Play:", 0.44f, C_MUTED, 1);
         print_txt(80, 138, "4829 - 7104", 0.72f, C_GOLD, 1);
@@ -1208,7 +1183,7 @@ static void render_modal(const SysItem *curItem) {
     } else if (g_modalType == MODAL_SEARCH) {
         print_txt(80, 118, "Pesquisa do Sistema PS5:", 0.44f, C_MUTED, 1);
         draw_pill(80, 138, 320, 26, C_GLASS_PILL, C_PS_GLOW, 1);
-        print_txt(90, 144, "> Configuracoes do Sistema, Rede, SSD_", 0.43f, C_WHITE, 1);
+        print_txt(90, 144, "> Configurações do Sistema, Rede, SSD_", 0.43f, C_WHITE, 1);
     } else if (g_modalType == MODAL_OPTIONS) {
         print_txt(80, 120, "Informacoes do Recurso Nativo do Sistema:", 0.46f, C_WHITE, 1);
         print_txt(80, 140, "Versao: Sistema PS5 Nativo (26.02-10.40.00)", 0.42f, C_MUTED, 1);
@@ -1230,7 +1205,7 @@ static void render_rest_mode(void) {
     draw_rect_fill(90, 132, 300, 8, RGBA(255, 145, 0, (glow * 35) / 100));
     print_center(240, 156, "Modo de Repouso do PS5", 0.56f, RGBA(255, 180, 75, 255));
     print_center(240, 178, "Mantendo controles carregados e sistema em espera...", 0.42f, C_MUTED);
-    print_center(240, 224, "Pressione o botao PS [SELECT / START / X] para religar", 0.44f, C_OFFWHITE);
+    print_center(240, 224, "Pressione o botão PS [SELECT / START / X] para religar", 0.44f, C_OFFWHITE);
 }
 
 /* =========================================================================
@@ -1528,6 +1503,10 @@ static void load_all_assets(void) {
     g_bgTex[BG_STORE] = load_png_texture("assets/bg_store.png");
     g_bgTex[BG_PLUS]  = load_png_texture("assets/bg_plus.png");
     g_bgTex[BG_MEDIA] = load_png_texture("assets/bg_media.png");
+    g_bgTex[BG_SETTINGS] = load_png_texture("assets/bg_settings.png");
+    g_texAvatarLg = load_png_texture("assets/avatar_lg.png");
+    const char *dockFiles[] = {"home", "switch", "bell", "gamebase", "music", "sound", "mic", "dualsense", "avatar", "power"};
+    for (int i=0; i<10; i++) { char path[64]; snprintf(path, sizeof(path), "assets/%s%s.png", i == 8 ? "" : "ic_", dockFiles[i]); g_dockIcons[i] = load_png_texture(path); }
 
     g_texBootBtn = load_png_texture("assets/ps_boot_btn.png");
     g_texAvatar  = load_png_texture("assets/avatar.png");

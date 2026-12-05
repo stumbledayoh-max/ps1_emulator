@@ -16,7 +16,7 @@ import struct
 import zipfile
 import pycdlib
 
-ROOT = "/home/user/ps1_emulator"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HB_DIR = os.path.join(ROOT, "psp_homebrew")
 NATIVE_PRX = os.path.join(ROOT, "psp_native", "ps5_dashboard.prx")
 WEB_DL_DIR = os.path.join(ROOT, "web", "downloads")

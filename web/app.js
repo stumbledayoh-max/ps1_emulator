@@ -78,6 +78,8 @@ const SYSTEM_HOME_ITEMS = [
   }
 ];
 
+SYSTEM_HOME_ITEMS.sort((a, b) => ["plus", "store", "explore", "gallery", "remote", "library"].indexOf(a.id) - ["plus", "store", "explore", "gallery", "remote", "library"].indexOf(b.id));
+
 const SYSTEM_MEDIA_ITEMS = [
   {
     id: "tv",
@@ -219,7 +221,7 @@ const state = {
   tab: "games", // games | media
   focus: "CAROUSEL", // TOPBAR | CAROUSEL | ACTION | WIDGET
   topIdx: 1,
-  gameIdx: 1, // Starts on "Boas-vindas" (clean PS5 system hub!)
+  gameIdx: 2, // Starts on "Boas-vindas" (clean PS5 system hub!)
   mediaIdx: 0,
   actionIdx: 0,
   ccOpen: false,
@@ -227,6 +229,7 @@ const state = {
   powerPopup: false,
   setCatIdx: 2, // Sistema
   setRowIdx: 0,
+  setInRows: false,
   modal: null,
   sfxOn: true,
   volume: 0.85,
@@ -325,7 +328,7 @@ function renderAll() {
   if (state.view === "REST") return;
 
   if (state.view === "SETTINGS") {
-    setBackground("assets/bg_home.png");
+    setBackground("assets/bg_settings.png");
     renderSettings();
     return;
   }
@@ -377,6 +380,11 @@ function renderAll() {
   document.getElementById("heroLogoMain").textContent = item.logoMain;
   document.getElementById("heroTagline").textContent = item.tagline;
 
+  const welcome = item.id === "explore";
+  document.getElementById("heroLeft").style.display = welcome ? "none" : "";
+  document.getElementById("systemInfoCard").style.display = welcome ? "none" : "";
+  document.getElementById("welcomeHub").classList.toggle("hidden", !welcome);
+
   // Actions
   const actionsEl = document.getElementById("heroActions");
   actionsEl.innerHTML = "";
@@ -405,6 +413,7 @@ function renderAll() {
   `;
   sysCard.onclick = () => {
     playSound("confirm");
+    state.setInRows = false;
     state.view = "SETTINGS";
     state.setCatIdx = 3; // Armazenamento
     renderAll();
@@ -448,7 +457,11 @@ function renderControlCenter() {
   CC_ITEMS.forEach((it, i) => {
     const b = document.createElement("button");
     b.className = "cc-dock-btn" + (i === state.ccIdx ? " selected" : "");
-    b.textContent = it.icon;
+    const icon = {home:"home",switch:"switch",notif:"bell",friends:"gamebase",music:"music",sound:"sound",mic:"mic",acc:"dualsense",profile:"avatar",power:"power"}[it.id];
+    const img = document.createElement("img");
+    img.src = `assets/${icon === "avatar" ? "avatar" : "ic_" + icon}.png`;
+    img.alt = "";
+    b.appendChild(img);
     b.title = it.label;
     b.onclick = () => {
       state.ccIdx = i;
@@ -462,16 +475,20 @@ function renderControlCenter() {
 
 function renderSettings() {
   document.getElementById("settingsHeaderTitle").textContent = state.langPT ? "Configurações" : "Settings";
+  document.querySelector(".settings-grid").classList.toggle("in-rows", state.setInRows);
+  document.getElementById("settingsHeaderTitle").textContent = state.setInRows ? SETTINGS_MENU[state.setCatIdx].cat : (state.langPT ? "Configurações" : "Settings");
   const catsEl = document.getElementById("settingsCats");
   catsEl.innerHTML = "";
   SETTINGS_MENU.forEach((c, i) => {
     const b = document.createElement("button");
     b.className = "set-cat-btn" + (i === state.setCatIdx ? " selected" : "");
-    b.textContent = c.cat;
+    const icon = ["globe", "gamebase", "gear", "storage", "sound", "home", "dualsense"][i];
+    b.innerHTML = `<img src="assets/ic_${icon}.png" alt=""> <span>${c.cat}</span>`;
     b.onclick = () => {
       playSound("nav");
       state.setCatIdx = i;
       state.setRowIdx = 0;
+      state.setInRows = true;
       renderSettings();
     };
     catsEl.appendChild(b);
@@ -581,6 +598,7 @@ function triggerControlCenterItem(it) {
     showToast(state.micMuted ? "Microfone silenciado." : "Microfone ativado.");
   } else if (it.id === "sound") {
     state.ccOpen = false;
+    state.setInRows = false;
     state.view = "SETTINGS";
     state.setCatIdx = 4;
   } else if (it.id === "power") {
@@ -671,29 +689,20 @@ function handlePSPButton(btn) {
     const curCat = SETTINGS_MENU[state.setCatIdx];
     if (btn === "CIRCLE" || btn === "TRIANGLE") {
       playSound("back");
-      state.view = "HOME";
+      if (state.setInRows) state.setInRows = false;
+      else state.view = "HOME";
       renderAll();
-    } else if (btn === "LEFT") {
-      state.setCatIdx = (state.setCatIdx + SETTINGS_MENU.length - 1) % SETTINGS_MENU.length;
-      state.setRowIdx = 0;
-      playSound("nav");
-      renderSettings();
-    } else if (btn === "RIGHT") {
-      state.setCatIdx = (state.setCatIdx + 1) % SETTINGS_MENU.length;
-      state.setRowIdx = 0;
-      playSound("nav");
-      renderSettings();
-    } else if (btn === "UP") {
-      state.setRowIdx = (state.setRowIdx + curCat.rows.length - 1) % curCat.rows.length;
-      playSound("nav");
-      renderSettings();
-    } else if (btn === "DOWN") {
-      state.setRowIdx = (state.setRowIdx + 1) % curCat.rows.length;
-      playSound("nav");
-      renderSettings();
-    } else if (btn === "CROSS") {
-      toggleSettingRow(curCat.rows[state.setRowIdx]);
-      renderSettings();
+    } else if (btn === "UP" || btn === "DOWN") {
+      const delta = btn === "UP" ? -1 : 1;
+      if (state.setInRows) state.setRowIdx = (state.setRowIdx + delta + curCat.rows.length) % curCat.rows.length;
+      else state.setCatIdx = (state.setCatIdx + delta + SETTINGS_MENU.length) % SETTINGS_MENU.length;
+      playSound("nav"); renderSettings();
+    } else if (btn === "CROSS" || btn === "RIGHT") {
+      if (!state.setInRows) { state.setInRows = true; state.setRowIdx = 0; }
+      else if (btn === "CROSS") toggleSettingRow(curCat.rows[state.setRowIdx]);
+      playSound("confirm"); renderSettings();
+    } else if (btn === "LEFT" && state.setInRows) {
+      state.setInRows = false; renderSettings();
     }
     return;
   }
@@ -755,6 +764,7 @@ function handlePSPButton(btn) {
   }
   if (btn === "TRIANGLE") {
     playSound("confirm");
+    state.setInRows = false;
     state.view = "SETTINGS";
     renderAll();
     return;
@@ -773,7 +783,8 @@ function handlePSPButton(btn) {
     else if (btn === "DOWN" || btn === "CIRCLE") { state.focus = "CAROUSEL"; playSound("nav"); }
     else if (btn === "CROSS") {
       if (state.topIdx === 0) openItemModal("SEARCH");
-      else if (state.topIdx === 1) { playSound("confirm"); state.view = "SETTINGS"; }
+      else if (state.topIdx === 1) { playSound("confirm"); state.setInRows = false;
+    state.view = "SETTINGS"; }
       else showToast("Perfil: Usuário 1 (Online)");
     }
     renderAll();
@@ -799,7 +810,8 @@ function handlePSPButton(btn) {
     else if (btn === "UP" || btn === "CIRCLE") { state.focus = "CAROUSEL"; playSound("nav"); renderAll(); }
     else if (btn === "CROSS") {
       playSound("confirm");
-      state.view = "SETTINGS";
+      state.setInRows = false;
+    state.view = "SETTINGS";
       state.setCatIdx = 3;
       renderAll();
     }
@@ -824,6 +836,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("topBtnSearch").onclick = () => openItemModal("SEARCH");
   document.getElementById("topBtnSettings").onclick = () => {
     playSound("confirm");
+    state.setInRows = false;
     state.view = "SETTINGS";
     renderAll();
   };
