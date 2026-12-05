@@ -308,6 +308,8 @@ function importProject(file) {
       if (p.format !== "psceng-project") throw new Error("não é um projeto PsEng");
       project = p; sceneName = p.mainScene in p.scenes ? p.mainScene : Object.keys(p.scenes)[0];
       selId = null; changed(); out(`Projeto "${p.name}" importado.`, "ok");
+      const miss = missingFileAssets();
+      if (miss.length) out(`Atenção: texturas ${miss.join(", ")} apontam para arquivos (caminho). O editor não lê arquivos do disco: importe os PNGs de novo (Projeto → Importar textura).`, "err");
     } catch (e) { out("falha ao importar: " + e.message, "err"); }
   };
   r.readAsText(file);
@@ -454,6 +456,12 @@ function resize() {
   for (const c of [cv2, cv3]) { const r = c.parentElement.getBoundingClientRect(); c.width = r.width * devicePixelRatio; c.height = r.height * devicePixelRatio; }
 }
 function draw2() {
+  if (sim) {
+    const t = followTarget();
+    const cam2 = nodes().find((n) => n.type === "camera2d");
+    if (t && cam2 && cam2.controllable) { const w = worldOf(t); view2.x = w.p[0]; view2.y = w.p[1]; }
+    view2.zoom = Math.min(cv2.width / SIM.GAME_W, cv2.height / SIM.GAME_H) / devicePixelRatio;
+  }
   const W = cv2.width, H = cv2.height, s = devicePixelRatio * view2.zoom;
   c2.setTransform(1, 0, 0, 1, 0, 0);
   c2.fillStyle = scene().clearColor || "#202030"; c2.fillRect(0, 0, W, H);
@@ -510,7 +518,13 @@ function draw2() {
     c2.strokeStyle = "#7fc8ff"; c2.beginPath(); c2.arc(X, Y, 8, 0, 7); c2.stroke();
     if (n.id === selId) { c2.fillStyle = "#ffd24a"; c2.fillRect(X - 3, Y - 3, 6, 6); }
   }
-  $("#view-label").textContent = "Visão 2D (pan: botão direito · zoom: roda)";
+  if (sim) {
+    // área fora da tela do jogo fica escurecida
+    const fx = W / 2 - SIM.GAME_W * s / 2, fy = H / 2 - SIM.GAME_H * s / 2;
+    c2.save(); c2.fillStyle = "rgba(0,0,0,0.55)";
+    c2.beginPath(); c2.rect(0, 0, W, H); c2.rect(fx, fy, SIM.GAME_W * s, SIM.GAME_H * s); c2.fill("evenodd"); c2.restore();
+  }
+  $("#view-label").textContent = sim ? "Prévia do jogo (▶ para parar)" : "Visão 2D (pan: botão direito · zoom: roda)";
   $("#vp-info").textContent = `${sceneName} · ${nodes().length} nós · zoom ${view2.zoom.toFixed(2)}×`;
 }
 
@@ -584,30 +598,122 @@ function draw3() {
 function avgZ(q) { return q.reduce((s, p) => s + proj3(p)?.z || 0, 0) / q.length; }
 
 /* ---------- prévia (play) ---------- */
-let rafId = 0, last = 0;
+/* ---------- prévia (▶): mesma física e câmera do runtime (pseng_core.c) ---------- */
+const SIM = { GRAVITY: 1400, MAX_FALL: 720, MOVE: 170, JUMP: -480, GAME_W: 480, GAME_H: 272 };
+let sim = null, rafId = 0, lastT = 0;
+
+function bodyHalf(n) {
+  const w = worldOf(n);
+  const sx = Math.hypot(w.R[0], w.R[3]), sy = Math.hypot(w.R[1], w.R[4]);
+  const [bw, bh] = nodeSize(n);
+  return [bw * sx / 2, bh * sy / 2];
+}
+/* estáticos: corpos estáticos + células sólidas de tilemaps (vazio = '.' ou ' ') */
+function staticBoxes() {
+  const out = [];
+  for (const n of nodes()) {
+    if (n.type === "body2d" && n.body !== "dynamic") {
+      const w = worldOf(n), [hw, hh] = bodyHalf(n);
+      out.push({ x: w.p[0], y: w.p[1], hw, hh });
+    } else if (n.type === "tilemap2d") {
+      const w = worldOf(n), ts = n.tile || 16;
+      const rows = (n.map || "").split("\n").filter((r) => r.trim() !== "");
+      rows.forEach((row, r) => [...row].forEach((ch, c) => {
+        if (ch === "." || ch === " ") return;
+        if (!(/[0-9A-Z]/.test(ch))) return;
+        out.push({ x: w.p[0] + (c + 0.5) * ts, y: w.p[1] + (r + 0.5) * ts, hw: ts / 2, hh: ts / 2 });
+      }));
+    }
+  }
+  return out;
+}
+const overlaps = (x, y, hw, hh, b) => Math.abs(x - b.x) < hw + b.hw - 1e-3 && Math.abs(y - b.y) < hh + b.hh - 1e-3;
+function parentWorld(n) {
+  const p = n.parent && byId(n.parent);
+  return p ? worldOf(p).p : [0, 0, 0];
+}
+function stepBody(n, st, input, dt) {
+  const id = n.id;
+  let [vx, vy] = sim.vel[id] || [0, 0];
+  const grounded = !!sim.grounded[id];
+  const w = worldOf(n);
+  let x = w.p[0], y = w.p[1];
+  const [hw, hh] = bodyHalf(n);
+  if (n.controllable) {
+    vx = ((input.right ? 1 : 0) - (input.left ? 1 : 0)) * SIM.MOVE;
+    if (input.jump && grounded) vy = SIM.JUMP;
+  } else vx = 0;
+  vy += SIM.GRAVITY * dt;
+  if (vy > SIM.MAX_FALL) vy = SIM.MAX_FALL;
+  x += vx * dt;
+  for (const b of st) if (overlaps(x, y, hw, hh, b)) {
+    if (vx > 0) x = b.x - b.hw - hw; else if (vx < 0) x = b.x + b.hw + hw;
+    vx = 0;
+  }
+  y += vy * dt;
+  let ground = false;
+  for (const b of st) if (overlaps(x, y, hw, hh, b)) {
+    if (vy >= 0) { y = b.y - b.hh - hh; ground = true; } else y = b.y + b.hh + hh;
+    vy = 0;
+  }
+  if (!ground && vy >= 0) {
+    for (const b of st) if (Math.abs((y + hh) - (b.y - b.hh)) < 1 && Math.abs(x - b.x) < hw + b.hw - 1e-3) { ground = true; break; }
+  }
+  sim.vel[id] = [vx, vy];
+  sim.grounded[id] = ground;
+  const pw = parentWorld(n);
+  n.pos[0] = x - pw[0]; n.pos[1] = y - pw[1];
+}
+function simStep(dt) {
+  const input = {
+    left: keys.has("ArrowLeft") || keys.has("a"), right: keys.has("ArrowRight") || keys.has("d"),
+    up: keys.has("ArrowUp") || keys.has("w"), down: keys.has("ArrowDown") || keys.has("s"),
+    jump: keys.has(" ") || keys.has("z"),
+  };
+  const st = staticBoxes();
+  for (const n of nodes()) {
+    if (n.type === "body2d" && n.body === "dynamic") stepBody(n, st, input, dt);
+    else if (n.controllable && n.type === "mesh3d") {
+      const dx = (input.right ? 1 : 0) - (input.left ? 1 : 0), dz = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+      n.pos[0] += dx * 3 * dt; n.pos[2] += dz * 3 * dt;
+    } else if (n.controllable && (n.type === "sprite2d" || n.type === "rect2d")) {
+      const dx = (input.right ? 1 : 0) - (input.left ? 1 : 0), dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+      n.pos[0] += dx * 120 * dt; n.pos[1] += dy * 120 * dt;
+    }
+  }
+}
+function followTarget() {
+  return nodes().find((n) => n.controllable && (n.type === "sprite2d" || n.type === "rect2d" || n.type === "body2d")) || null;
+}
 function play() {
   if (playing) return;
-  playing = true; $("#btn-play").classList.add("active"); out("Prévia iniciada (setas/WASD move nós controláveis). A física só roda no PsEng real: use Depurar → Compilar e rodar.", "ok");
+  const warn = missingFileAssets();
+  if (warn.length) out(`Textura(s) sem dados: ${warn.join(", ")}. Importe o PNG de novo (Projeto → Importar textura).`, "err");
+  sim = { snap: nodes().map((n) => ({ id: n.id, pos: [...(n.pos || [0, 0, 0])] })), vel: {}, grounded: {}, frames: 0 };
+  playing = true; setMode("2d");
+  $("#btn-play").classList.add("active");
+  out("Prévia: setas/WASD andam · Espaço ou Z pula · a tela mostra exatamente a área do jogo (480×272).", "ok");
+  lastT = performance.now();
   const step = (t) => {
     if (!playing) return;
-    const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
-    let dx = 0, dy = 0;
-    if (keys.has("ArrowLeft") || keys.has("a")) dx -= 1;
-    if (keys.has("ArrowRight") || keys.has("d")) dx += 1;
-    if (keys.has("ArrowUp") || keys.has("w")) dy -= 1;
-    if (keys.has("ArrowDown") || keys.has("s")) dy += 1;
-    if (dx || dy) for (const n of nodes()) {
-      if (!n.controllable || n.type === "body2d") continue;
-      if (n.type === "mesh3d") { n.pos[0] += dx * 3 * dt; n.pos[2] += dy * 3 * dt; }
-      else { n.pos[0] += dx * 120 * dt; n.pos[1] += dy * 120 * dt; }
-    }
-    if (dx || dy) renderAll(false);
+    const dt = Math.min(1 / 30, Math.max(0, (t - lastT) / 1000)); lastT = t;
+    simStep(dt); sim.frames++;
+    draw2();
     rafId = requestAnimationFrame(step);
   };
-  last = performance.now();
   rafId = requestAnimationFrame(step);
 }
-function stop() { if (!playing) return; playing = false; cancelAnimationFrame(rafId); $("#btn-play").classList.remove("active"); save(); out("Prévia parada."); renderInspector(); }
+function stop() {
+  if (!playing) return;
+  playing = false; cancelAnimationFrame(rafId);
+  if (sim) for (const sn of sim.snap) { const n = byId(sn.id); if (n) n.pos = sn.pos; }
+  sim = null;
+  $("#btn-play").classList.remove("active");
+  save(); out("Prévia parada. Posições restauradas."); renderAll();
+}
+function missingFileAssets() {
+  return Object.entries(project.assets || {}).filter(([, ref]) => !String(ref).startsWith("data:")).map(([k]) => k);
+}
 
 /* ---------- render ---------- */
 function renderAll(full = true) {
@@ -684,6 +790,8 @@ window.addEventListener("resize", () => { resize(); renderAll(false); });
 
 project = load();
 ensureScripts();
+/* acesso de depuração (console): window.psceng.project, window.psceng.sim */
+window.psceng = { get project() { return project; }, get sim() { return sim; } };
 sceneName = project.mainScene in project.scenes ? project.mainScene : Object.keys(project.scenes)[0];
 resize();
 out("PsEng editor pronto. Projeto: " + project.name);

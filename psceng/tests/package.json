@@ -1,0 +1,7 @@
+{
+  "name": "psceng-tests",
+  "private": true,
+  "description": "Testes do editor do PsEng (prévia com física) em DOM simulado",
+  "scripts": { "test": "node editor_play_test.js" },
+  "devDependencies": { "jsdom": "24.1.3" }
+}

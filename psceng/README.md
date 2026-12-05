@@ -165,3 +165,19 @@ Resoluções: PSP e host 480×272; PS2 640×448.
 2c. Cenas instanciáveis (uma cena dentro de outra) e sinais entre nós.
 3. Textura em formato compacto para PSP/PS2, e áudio.
 4. Depois do 2D: 3D (modelos, texturas, física).
+
+## Testes e compilação no GitHub
+
+O workflow `.github/workflows/psceng-build.yml` roda a cada push que mexe em `psceng/`:
+
+- **host**: compila o runtime (`make`), roda o projeto com blocos, Lua e C++, testa a prévia
+  (▶) do editor com física (`tests/editor_play_test.js`), checa `app.js` e exporta PSP/PS2.
+  O código C/C++ gerado passa por `gcc -fsyntax-only` e `g++ -fsyntax-only`.
+- **psp-build** (`pspdev/pspdev`) e **ps2-build** (`ps2dev/ps2dev`): rodam o `make` do código
+  exportado com os SDKs oficiais e publicam `EBOOT.PBP` / `.elf` como artefatos.
+
+Rodar os testes localmente:
+
+```sh
+cd psceng/tests && npm ci && npm test
+```

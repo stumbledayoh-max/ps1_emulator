@@ -1,0 +1,149 @@
+# PsEng — compilação e testes no GitHub.
+#  - host:      compila o runtime e o projeto de scripts, roda os exemplos,
+#               testa o editor (prévia com física) e gera o código de PSP e PS2.
+#  - psp-build: compila o código gerado de PSP com a imagem oficial pspdev/pspdev.
+#  - ps2-build: compila o código gerado de PS2 com a imagem oficial ps2dev/ps2dev.
+#
+# Os jobs de PSP e PS2 dependem de SDKs externos: se falharem, o log mostra o erro
+# do compilador (são o primeiro teste real desses backends).
+
+name: PsEng — build
+
+on:
+  push:
+    paths: ["psceng/**", ".github/workflows/psceng-build.yml"]
+  pull_request:
+    paths: ["psceng/**", ".github/workflows/psceng-build.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: psceng-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host:
+    name: Runtime, scripts, editor e exportação
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Compilar o runtime (plataforma PC)
+        working-directory: psceng/runtime
+        run: |
+          make
+          make run
+          test "$(ls build/frames | wc -l)" -ge 3
+
+      - name: Rodar o projeto com bloquinhos, Lua e C++
+        working-directory: psceng
+        run: |
+          python3 cli/psceng.py run examples/scripts_demo/project.json --frames 240 --out build/scripts_frames | tee run.log
+          grep -q "\[script\] lua: pronto" run.log
+          grep -q "\[script\] blocos: pronto" run.log
+          grep -q "\[script\] c++: pronto" run.log
+          grep -q "circulo apertado" run.log
+
+      - name: Testar o editor (prévia com física)
+        working-directory: psceng/tests
+        run: |
+          npm ci
+          npm test
+
+      - name: Verificar a sintaxe do editor
+        run: node --check psceng/editor/app.js
+
+      - name: Exportar PSP e PS2 e checar o C gerado
+        working-directory: psceng
+        run: |
+          for t in psp ps2; do
+            python3 cli/psceng.py export examples/scripts_demo/project.json --target $t -o build/$t-demo
+            python3 cli/psceng.py export examples/platformer/project.json --target $t -o build/$t-platformer
+          done
+          for d in build/psp-demo build/ps2-demo; do
+            (cd "$d" && g++ -fsyntax-only -I. game_logic.cpp)
+            for f in pseng_core.c pseng_script.c game_data.c script_data.c; do
+              gcc -std=c99 -Wall -fsyntax-only -I"$d" "$d/$f"
+            done
+          done
+
+      - name: Clonar headers oficiais (PSPSDK, PS2SDK, gsKit)
+        run: |
+          git clone --depth 1 -q https://github.com/pspdev/pspsdk.git /tmp/pspsdk
+          git clone --depth 1 -q https://github.com/ps2dev/ps2sdk.git /tmp/ps2sdk
+          git clone --depth 1 -q https://github.com/ps2dev/gsKit.git /tmp/gskit
+
+      - name: Checar o código de PSP e PS2 contra os headers oficiais
+        working-directory: psceng
+        run: tests/sdk_headers_check.sh
+
+      - name: Guardar o código gerado de PSP
+        uses: actions/upload-artifact@v4
+        with:
+          name: psceng-psp-demo
+          path: psceng/build/psp-demo
+
+      - name: Guardar o código gerado de PS2
+        uses: actions/upload-artifact@v4
+        with:
+          name: psceng-ps2-demo
+          path: psceng/build/ps2-demo
+
+  psp-build:
+    name: Compilar PSP (PSPSDK)
+    needs: host
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Sem `container:`: as ações JavaScript (download/upload) não rodam dentro da
+    # imagem do SDK, que não tem node. O SDK roda só no passo de compilação.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: psceng/tests
+      - uses: actions/download-artifact@v4
+        with:
+          name: psceng-psp-demo
+          path: psp
+
+      - name: make (EBOOT.PBP) com pspdev/pspdev
+        run: |
+          bash psceng/tests/sdk_make.sh psp pspdev/pspdev:latest
+          test -f psp/EBOOT.PBP
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PsEng-PSP-EBOOT
+          path: psp/EBOOT.PBP
+          if-no-files-found: error
+
+  ps2-build:
+    name: Compilar PS2 (PS2SDK + gsKit)
+    needs: host
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: psceng/tests
+      - uses: actions/download-artifact@v4
+        with:
+          name: psceng-ps2-demo
+          path: ps2
+
+      - name: make (ELF) com ps2dev/ps2dev
+        run: |
+          bash psceng/tests/sdk_make.sh ps2 ps2dev/ps2dev:latest
+          test -f ps2/PsEng_Scripts_Demo.elf
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PsEng-PS2-ELF
+          path: ps2/*.elf
+          if-no-files-found: error

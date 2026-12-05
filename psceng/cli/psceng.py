@@ -408,12 +408,15 @@ INCDIR = .
 CFLAGS = -O2 -G0 -Wall -Wno-unused-parameter
 CXXFLAGS = $(CFLAGS) -fno-exceptions -fno-rtti
 ASFLAGS = $(CFLAGS)
-BUILD_PRX = 1
+# EBOOT direto a partir do ELF (sem PRX): caminho mais simples e estável
+BUILD_PRX = 0
 PSP_EBOOT_TITLE = {title}
 PSP_EBOOT = EBOOT.PBP
 PSPSDK = $(shell psp-config --pspsdk-path)
-LIBS = -lpspctrl -lpspdisplay -lpspdebug -lpspgu
+LIBS = -lpspgu -lpspctrl -lpspdisplay -lpspdebug -lm
 include $(PSPSDK)/lib/build.mak
+# build.mak só gera o .elf em `all`; o EBOOT.PBP precisa ser pedido explicitamente.
+all: $(PSP_EBOOT)
 """
 
 PS2_MAKEFILE = """# Gerado pelo PsEng. Requer PS2SDK + gsKit (PS2DEV no ambiente).
@@ -421,9 +424,20 @@ EE_BIN = {target}.elf
 EE_OBJS = pseng_core.o {plat} game_data.o
 EE_INCS += -I.
 EE_CFLAGS += -O2 -Wall -Wno-unused-parameter
+# gsKit/dmaKit ficam fora do PS2SDK: aponte para a instalação do ps2dev.
+PS2DEV ?= /usr/local/ps2dev
+GSKIT ?= $(PS2DEV)/gsKit
+EE_INCS += -I$(GSKIT)/include -I$(GSKIT)/ee/gs/include -I$(GSKIT)/ee/dma/include -I$(GSKIT)/ee/toolkit/include
+EE_LDFLAGS += -L$(GSKIT)/lib -L$(GSKIT)/ee/gs/lib -L$(GSKIT)/ee/dma/lib
 EE_LIBS = -lgskit -ldmakit -lpad -lc -lm
+# O PS2SDK atual instala Makefile.*_sample; versões antigas usavam Makefile.* sem sufixo.
+ifneq ($(wildcard $(PS2SDK)/samples/Makefile.pref_sample),)
+include $(PS2SDK)/samples/Makefile.pref_sample
+include $(PS2SDK)/samples/Makefile.eeglobal_sample
+else
 include $(PS2SDK)/samples/Makefile.pref
 include $(PS2SDK)/samples/Makefile.eeglobal
+endif
 """
 
 
