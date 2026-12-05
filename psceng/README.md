@@ -100,6 +100,20 @@ Testado no PC: os três tipos rodam juntos; o bloquinho reage ao círculo, a Lua
 
 ## Usando o editor
 
+### Link público (GitHub Actions + Cloudflare Tunnel, grátis)
+
+O workflow `.github/workflows/psceng-tunnel.yml` sobe o editor e abre um túnel rápido da Cloudflare (`trycloudflare.com`), sem conta e sem custo.
+
+1. No GitHub: **Actions → PsEng — túnel Cloudflare → Run workflow**.
+2. Escolha por quantos minutos manter no ar (1 a 300).
+3. Abra o link que aparece no resumo da execução (**Summary**).
+
+Limites: o link muda a cada execução, não tem senha (quem tiver o link acessa o editor) e não é garantido para uso em produção. O túnel rápido é indicado para testes e demonstrações.
+
+Iniciar uma nova execução substitui a anterior (`concurrency`).
+
+Para usar localmente sem o workflow: `python3 -m http.server 8080` dentro de `psceng/editor` e abra `http://localhost:8080`.
+
 Abra `editor/index.html` em um navegador (ou sirva a pasta com `python3 -m http.server`).
 O projeto é salvo automaticamente no navegador. Use **Projeto → Exportar projeto**
 para gerar o `.json`.

@@ -1,0 +1,110 @@
+# PsEng — sobe o editor e abre um link público gratuito via Cloudflare Tunnel
+# (túnel rápido trycloudflare.com: sem conta, sem custo, sem domínio).
+#
+# Como usar: Actions -> "PsEng — túnel Cloudflare" -> Run workflow.
+# O link aparece no resumo da execução (Step Summary) e no passo "Abrir túnel".
+#
+# Limites: o link muda a cada execução, não tem senha (quem tiver o link acessa o
+# editor) e não é garantido para produção. O editor só guarda dados no navegador
+# de quem acessa; nenhum segredo do repositório é usado ou exposto.
+
+name: PsEng — túnel Cloudflare
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutos:
+        description: "Quanto tempo manter o túnel no ar (1 a 300 minutos)"
+        required: true
+        default: "60"
+        type: string
+
+permissions:
+  contents: read
+
+# Só um túnel por vez: iniciar outro substitui o anterior.
+concurrency:
+  group: psceng-tunnel
+  cancel-in-progress: true
+
+jobs:
+  tunnel:
+    name: Editor PsEng com link público
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      PORTA: "8080"
+      MINUTOS: ${{ inputs.minutos }}
+    steps:
+      - name: Validar tempo do túnel
+        run: |
+          case "$MINUTOS" in
+            ''|*[!0-9]*) echo "::error::minutos deve ser um número inteiro"; exit 1 ;;
+          esac
+          if [ "$MINUTOS" -lt 1 ] || [ "$MINUTOS" -gt 300 ]; then
+            echo "::error::minutos deve estar entre 1 e 300"; exit 1
+          fi
+
+      - name: Baixar o repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar cloudflared
+        run: |
+          curl -fsSL -o cloudflared.deb \
+            https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+          sudo dpkg -i cloudflared.deb
+          cloudflared --version
+
+      - name: Servir o editor do PsEng
+        run: |
+          cd psceng/editor || exit 1
+          nohup python3 -m http.server "$PORTA" --bind 127.0.0.1 > "$RUNNER_TEMP/http.log" 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl -fs "http://127.0.0.1:$PORTA/index.html" > /dev/null; then
+              echo "Editor no ar em http://127.0.0.1:$PORTA"; exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::o servidor local não subiu"; cat "$RUNNER_TEMP/http.log"; exit 1
+
+      - name: Abrir túnel Cloudflare
+        run: |
+          nohup cloudflared tunnel --no-autoupdate --url "http://127.0.0.1:$PORTA" \
+            > "$RUNNER_TEMP/tunnel.log" 2>&1 &
+          URL=""
+          for _ in $(seq 1 60); do
+            URL=$(grep -o 'https://[a-zA-Z0-9-]*\.trycloudflare\.com' "$RUNNER_TEMP/tunnel.log" | head -1 || true)
+            if [ -n "$URL" ]; then break; fi
+            sleep 1
+          done
+          if [ -z "$URL" ]; then
+            echo "::error::não consegui obter o link do túnel"; cat "$RUNNER_TEMP/tunnel.log"; exit 1
+          fi
+          echo "PSENG_URL=$URL" >> "$GITHUB_ENV"
+          echo "::notice title=Link do PsEng::$URL"
+          {
+            echo "## PsEng — editor no ar"
+            echo ""
+            echo "Link público (válido enquanto este workflow estiver rodando):"
+            echo ""
+            echo "**$URL**"
+            echo ""
+            echo "Tempo previsto: $MINUTOS minuto(s). O link muda a cada execução e não tem senha."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Manter no ar pelo tempo pedido
+        run: |
+          fim=$(( $(date +%s) + MINUTOS * 60 ))
+          while [ "$(date +%s)" -lt "$fim" ]; do
+            if ! pgrep -f "cloudflared tunnel" > /dev/null; then
+              echo "::error::o túnel caiu antes do previsto"; cat "$RUNNER_TEMP/tunnel.log"; exit 1
+            fi
+            sleep 30
+          done
+          echo "Tempo encerrado. Desligando o túnel."
+
+      - name: Encerrar
+        if: always()
+        run: |
+          pkill -f "cloudflared tunnel" || true
+          pkill -f "http.server $PORTA" || true
