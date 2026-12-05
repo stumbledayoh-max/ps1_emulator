@@ -61,16 +61,17 @@ uint32_t pse_platform_poll(void)
     struct padButtonStatus btn;
     uint32_t raw;
     uint32_t m = 0;
+    /* padRead devolve != 0 quando OK; btns vem ativo em nível baixo (0 = pressionado). */
     if (padRead(0, 0, &btn) == 0) return 0;
-    raw = 0xFFFF ^ ((btn.btns[0] << 8) | btn.btns[1]); /* ativo em baixo */
-    if (raw & 0x0010) m |= PSE_BTN_UP;
-    if (raw & 0x0040) m |= PSE_BTN_DOWN;
-    if (raw & 0x0080) m |= PSE_BTN_LEFT;
-    if (raw & 0x0020) m |= PSE_BTN_RIGHT;
-    if (raw & 0x4000) m |= PSE_BTN_CROSS;
-    if (raw & 0x2000) m |= PSE_BTN_CIRCLE;
-    if (raw & 0x0800) m |= PSE_BTN_START;
-    if (raw & 0x0100) m |= PSE_BTN_SELECT;
+    raw = (uint32_t)(0xFFFFu ^ btn.btns);
+    if (raw & PAD_UP)     m |= PSE_BTN_UP;
+    if (raw & PAD_DOWN)   m |= PSE_BTN_DOWN;
+    if (raw & PAD_LEFT)   m |= PSE_BTN_LEFT;
+    if (raw & PAD_RIGHT)  m |= PSE_BTN_RIGHT;
+    if (raw & PAD_CROSS)  m |= PSE_BTN_CROSS;
+    if (raw & PAD_CIRCLE) m |= PSE_BTN_CIRCLE;
+    if (raw & PAD_START)  m |= PSE_BTN_START;
+    if (raw & PAD_SELECT) m |= PSE_BTN_SELECT;
     return m;
 }
 

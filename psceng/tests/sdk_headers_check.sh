@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Checa o código gerado (PSP e PS2) contra os headers OFICIAIS do PSPSDK, PS2SDK e gsKit.
+# Não precisa da toolchain MIPS: usa gcc do host com -fsyntax-only, o que pega erros de
+# declaração, assinatura e macro que só aparecem com os headers reais.
+#
+# Uso: PSPSDK_DIR=... PS2SDK_DIR=... GSKIT_DIR=... tests/sdk_headers_check.sh
+set -euo pipefail
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(cd "$HERE/.." && pwd)
+PSPSDK_DIR=${PSPSDK_DIR:-/tmp/pspsdk}
+PS2SDK_DIR=${PS2SDK_DIR:-/tmp/ps2sdk}
+GSKIT_DIR=${GSKIT_DIR:-/tmp/gskit}
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+
+for d in "$PSPSDK_DIR" "$PS2SDK_DIR" "$GSKIT_DIR"; do
+  [ -d "$d" ] || { echo "falta o diretório $d (clone do SDK)"; exit 2; }
+done
+
+dirs_with_headers() { find "$@" -name '*.h' -exec dirname {} \; | sort -u | sed 's/^/-I/'; }
+PSP_INC=$(dirs_with_headers "$PSPSDK_DIR/src")
+PS2_INC=$(dirs_with_headers "$PS2SDK_DIR/common" "$PS2SDK_DIR/ee" "$GSKIT_DIR/ee")
+
+python3 "$ROOT/cli/psceng.py" export "$ROOT/examples/scripts_demo/project.json" --target psp -o "$WORK/psp" >/dev/null
+python3 "$ROOT/cli/psceng.py" export "$ROOT/examples/scripts_demo/project.json" --target ps2 -o "$WORK/ps2" >/dev/null
+
+fails=0
+for f in "$WORK"/psp/*.c; do
+  # shellcheck disable=SC2086
+  gcc -std=gnu11 -fsyntax-only -w -I"$WORK/psp" $PSP_INC "$f" 2>"$WORK/err.txt" \
+    || { fails=$((fails+1)); echo "PSP ERRO: $(basename "$f")"; head -5 "$WORK/err.txt"; }
+done
+for f in "$WORK"/ps2/*.c; do
+  # shellcheck disable=SC2086
+  gcc -std=gnu11 -D_EE -fsyntax-only -w -I"$WORK/ps2" $PS2_INC "$f" 2>"$WORK/err.txt" \
+    || { fails=$((fails+1)); echo "PS2 ERRO: $(basename "$f")"; head -5 "$WORK/err.txt"; }
+done
+
+if [ "$fails" -ne 0 ]; then echo "SDK headers: $fails arquivo(s) com erro"; exit 1; fi
+echo "SDK headers: todos os arquivos de PSP e PS2 compilam contra os headers oficiais"

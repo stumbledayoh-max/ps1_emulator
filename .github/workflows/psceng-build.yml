@@ -74,6 +74,16 @@ jobs:
             done
           done
 
+      - name: Clonar headers oficiais (PSPSDK, PS2SDK, gsKit)
+        run: |
+          git clone --depth 1 -q https://github.com/pspdev/pspsdk.git /tmp/pspsdk
+          git clone --depth 1 -q https://github.com/ps2dev/ps2sdk.git /tmp/ps2sdk
+          git clone --depth 1 -q https://github.com/ps2dev/gsKit.git /tmp/gskit
+
+      - name: Checar o código de PSP e PS2 contra os headers oficiais
+        working-directory: psceng
+        run: tests/sdk_headers_check.sh
+
       - name: Guardar o código gerado de PSP
         uses: actions/upload-artifact@v4
         with:
