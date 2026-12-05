@@ -1,0 +1,453 @@
+/* PsEng — editor (2D/3D). Sem dependências. O formato de projeto é o mesmo
+ * lido por cli/psceng.py. */
+(() => {
+"use strict";
+
+const NODE_TYPES = {
+  node:      { label: "Node (contêiner)", dim: "any" },
+  rect2d:    { label: "Retângulo 2D", dim: "2d" },
+  camera2d:  { label: "Camera2D", dim: "2d" },
+  mesh3d:    { label: "Malha 3D", dim: "3d" },
+  camera3d:  { label: "Camera3D", dim: "3d" },
+};
+const STORE_KEY = "psceng.project.v1";
+const $ = (s) => document.querySelector(s);
+const out = (msg, cls = "") => {
+  const el = $("#output");
+  const s = document.createElement("span");
+  s.className = cls; s.textContent = new Date().toLocaleTimeString() + "  " + msg + "\n";
+  el.appendChild(s); el.scrollTop = el.scrollHeight;
+};
+
+function defaultProject() {
+  return {
+    format: "psceng-project", version: 1, name: "Novo Projeto", mainScene: "main",
+    scenes: { main: { clearColor: "#202030", nodes: [
+      { id: "cam", name: "Camera3D", type: "camera3d", parent: null, pos: [0, 2, 5], rot: [-15, 0, 0], scale: [1, 1, 1], fov: 60 },
+    ] } },
+  };
+}
+
+let project = null, sceneName = "main", selId = null, mode = "2d", playing = false;
+let uid = 1;
+const keys = new Set();
+const view2 = { x: 0, y: 0, zoom: 1 };
+const orbit = { yaw: 0.6, pitch: 0.35, dist: 9 };
+
+const scene = () => project.scenes[sceneName];
+const nodes = () => scene().nodes;
+const byId = (id) => nodes().find((n) => n.id === id);
+const sel = () => (selId ? byId(selId) : null);
+
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(project)); } catch (e) {} }
+function load() {
+  try { const s = localStorage.getItem(STORE_KEY); if (s) return JSON.parse(s); } catch (e) {}
+  return defaultProject();
+}
+function changed() { save(); renderAll(); }
+
+/* ---------- matemática (espelha pseng_core.c) ---------- */
+function trs(n) {
+  const d = Math.PI / 180;
+  const [ax, ay, az] = (n.rot || [0, 0, 0]).map((v) => v * d);
+  const [cx, sx, cy, sy, cz, sz] = [Math.cos(ax), Math.sin(ax), Math.cos(ay), Math.sin(ay), Math.cos(az), Math.sin(az)];
+  const s = n.scale || [1, 1, 1], p = n.pos || [0, 0, 0];
+  // Rz * Ry * Rx, depois escala por colunas
+  const Rx = [1,0,0, 0,cx,-sx, 0,sx,cx], Ry = [cy,0,sy, 0,1,0, -sy,0,cy], Rz = [cz,-sz,0, sz,cz,0, 0,0,1];
+  const mul3 = (a, b) => { const r = new Array(9).fill(0);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) r[i*3+j] += a[i*3+k] * b[k*3+j]; return r; };
+  const R = mul3(Rz, mul3(Ry, Rx));
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) R[r*3+c] *= s[c];
+  return { R, p };
+}
+function worldOf(n) {
+  // retorna {R (3x3), p} composto com pais
+  let chain = [], cur = n;
+  while (cur) { chain.unshift(cur); cur = cur.parent ? byId(cur.parent) : null; }
+  let R = [1,0,0,0,1,0,0,0,1], p = [0, 0, 0];
+  for (const c of chain) {
+    const t = trs(c);
+    // composição: P = P_parent + R_parent * (t.p), R = R_parent * t.R (escala já dentro de t.R)
+    const np = [0,1,2].map((i) => p[i] + R[i*3+0]*t.p[0] + R[i*3+1]*t.p[1] + R[i*3+2]*t.p[2]);
+    const nR = new Array(9).fill(0);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) nR[i*3+j] += R[i*3+k] * t.R[k*3+j];
+    R = nR; p = np;
+  }
+  return { R, p };
+}
+const apply = (w, v) => [0,1,2].map((i) => w.R[i*3]*v[0] + w.R[i*3+1]*v[1] + w.R[i*3+2]*v[2] + w.p[i]);
+
+/* ---------- árvore / inspetor ---------- */
+function renderTree() {
+  const ul = $("#tree"); ul.innerHTML = "";
+  const walk = (parent, depth) => {
+    for (const n of nodes()) {
+      if ((n.parent || null) !== parent) continue;
+      const li = document.createElement("li");
+      li.style.paddingLeft = 6 + depth * 14 + "px";
+      li.className = n.id === selId ? "sel" : "";
+      li.innerHTML = `${icon(n.type)} ${esc(n.name)}<span class="tag">${NODE_TYPES[n.type]?.label.split(" ")[0] || n.type}</span>`;
+      li.onclick = () => { selId = n.id; renderAll(); };
+      ul.appendChild(li);
+      walk(n.id, depth + 1);
+    }
+  };
+  walk(null, 0);
+  $("#scene-name").textContent = "· " + sceneName;
+}
+const icon = (t) => ({ node: "◦", rect2d: "▭", camera2d: "◎", mesh3d: "▣", camera3d: "◉" }[t] || "•");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function renderFS() {
+  const ul = $("#fs"); ul.innerHTML = "";
+  const items = [["res://project.json", null]].concat(Object.keys(project.scenes).map((s) => [`res://scenes/${s}.pscn`, s]));
+  for (const [label, sc] of items) {
+    const li = document.createElement("li");
+    li.textContent = (sc ? "▸ " : "✦ ") + label;
+    if (sc === sceneName) li.classList.add("current");
+    li.onclick = () => { if (sc) { sceneName = sc; selId = null; renderAll(); } };
+    ul.appendChild(li);
+  }
+}
+
+function field(label, html) { return `<div class="field"><label>${label}</label><div>${html}</div></div>`; }
+const num = (k, v, idx, step = 0.1) => `<input type="number" step="${step}" data-k="${k}" data-i="${idx ?? ""}" value="${round(v)}">`;
+const round = (v) => Math.round((+v || 0) * 1000) / 1000;
+function renderInspector() {
+  const n = sel(), body = $("#inspector-body");
+  if (!n) { body.innerHTML = `<div style="color:var(--dim)">Selecione um nó na Cena.</div>`; return; }
+  const vec3 = (k, def) => `<div class="vec">${[0,1,2].map((i) => num(k, (n[k] || def)[i], i)).join("")}</div>`;
+  const vec2 = (k) => `<div class="vec2">${[0,1].map((i) => num(k, (n[k] || [0,0])[i], i, 1)).join("")}</div>`;
+  const typeOpts = Object.entries(NODE_TYPES).map(([k, v]) => `<option value="${k}" ${k === n.type ? "selected" : ""}>${v.label}</option>`).join("");
+  const parentOpts = `<option value="">(raiz)</option>` + nodes().filter((o) => o.id !== n.id && !isDescendant(o, n)).map((o) => `<option value="${o.id}" ${o.id === n.parent ? "selected" : ""}>${esc(o.name)}</option>`).join("");
+  let h = `<div class="section">Nó</div>`;
+  h += field("Nome", `<input type="text" data-k="name" value="${esc(n.name)}">`);
+  h += field("Tipo", `<select data-k="type">${typeOpts}</select>`);
+  h += field("Pai", `<select data-k="parent">${parentOpts}</select>`);
+  h += `<div class="section">Transformação</div>`;
+  h += field("Posição", vec3("pos", [0,0,0]));
+  h += field("Rotação°", vec3("rot", [0,0,0]));
+  h += field("Escala", vec3("scale", [1,1,1]));
+  if (n.type === "rect2d") {
+    h += `<div class="section">Retângulo 2D</div>`;
+    h += field("Tamanho", vec2("size"));
+    h += field("Cor", `<input type="color" data-k="color" value="${n.color || "#ffffff"}">`);
+  }
+  if (n.type === "mesh3d") {
+    h += `<div class="section">Malha 3D</div>`;
+    h += field("Forma", `<select data-k="shape"><option value="cube" ${n.shape !== "plane" ? "selected" : ""}>Cubo</option><option value="plane" ${n.shape === "plane" ? "selected" : ""}>Plano</option></select>`);
+    h += field("Cor", `<input type="color" data-k="color" value="${n.color || "#ffffff"}">`);
+  }
+  if (n.type === "camera3d") h += `<div class="section">Câmera 3D</div>` + field("FOV°", num("fov", n.fov || 60, null, 1));
+  if (n.type === "mesh3d" || n.type === "rect2d") h += field("Controlável", `<input type="checkbox" data-k="controllable" ${n.controllable ? "checked" : ""}>`);
+  h += `<div class="section">Cena</div>`;
+  h += field("Cor fundo", `<input type="color" data-k="__clear" value="${scene().clearColor || "#202030"}">`);
+  body.innerHTML = h;
+  body.querySelectorAll("[data-k]").forEach((el) => el.addEventListener("change", (e) => onEdit(e.target)));
+}
+function isDescendant(candidate, ancestor) {
+  let p = candidate.parent;
+  while (p) { if (p === ancestor.id) return true; const pn = byId(p); p = pn ? pn.parent : null; }
+  return false;
+}
+function onEdit(el) {
+  const n = sel(); const k = el.dataset.k;
+  if (k === "__clear") { scene().clearColor = el.value; return changed(); }
+  if (!n) return;
+  if (k === "name") n.name = el.value.trim() || n.name;
+  else if (k === "type") n.type = el.value;
+  else if (k === "parent") { n.parent = el.value || null; }
+  else if (k === "shape" || k === "color") n[k] = el.value;
+  else if (k === "controllable") n.controllable = el.checked;
+  else if (k === "fov") n.fov = +el.value || 60;
+  else {
+    const i = +el.dataset.i;
+    const defaults = { pos: [0,0,0], rot: [0,0,0], scale: [1,1,1], size: [0,0] };
+    n[k] = (n[k] || defaults[k]).slice();
+    n[k][i] = +el.value || 0;
+  }
+  changed();
+}
+
+/* ---------- ações ---------- */
+function addNode() {
+  const t = $("#add-type").value;
+  const id = "n" + Date.now().toString(36) + (uid++);
+  const base = { id, name: NODE_TYPES[t].label.split(" ")[0] + uid, type: t, parent: selId && byId(selId) ? selId : null,
+    pos: [0,0,0], rot: [0,0,0], scale: [1,1,1] };
+  if (t === "rect2d") Object.assign(base, { size: [64, 32], color: "#4a90e2" });
+  if (t === "mesh3d") Object.assign(base, { shape: "cube", color: "#c08040" });
+  if (t === "camera3d") base.fov = 60;
+  if (t === "mesh3d" || t === "rect2d") base.controllable = false;
+  nodes().push(base); selId = id; changed();
+  out(`Nó "${base.name}" (${t}) adicionado.`, "ok");
+}
+function deleteNode() {
+  const n = sel(); if (!n) return;
+  const del = new Set([n.id]);
+  let grew = true;
+  while (grew) { grew = false; for (const o of nodes()) if (o.parent && del.has(o.parent) && !del.has(o.id)) { del.add(o.id); grew = true; } }
+  scene().nodes = nodes().filter((o) => !del.has(o.id));
+  selId = null; changed(); out(`Removido: ${n.name} (${del.size} nó(s)).`);
+}
+function newScene() {
+  const name = prompt("Nome da nova cena (letras, números e _):", "cena" + (Object.keys(project.scenes).length + 1));
+  if (!name) return;
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return out(`nome inválido: ${name}`, "err");
+  if (project.scenes[name]) return out(`a cena "${name}" já existe`, "err");
+  project.scenes[name] = { clearColor: "#202030", nodes: [
+    { id: "cam", name: "Camera3D", type: "camera3d", parent: null, pos: [0, 2, 5], rot: [-15, 0, 0], scale: [1,1,1], fov: 60 } ] };
+  sceneName = name; selId = null; changed(); out(`Cena "${name}" criada.`, "ok");
+}
+function exportProject() {
+  const blob = new Blob([JSON.stringify(project, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = (project.name || "project").replace(/\s+/g, "_") + ".json";
+  a.click(); out("Projeto exportado. Gere o build com: python3 psceng/cli/psceng.py export <arquivo>.json --target psp|ps2 -o build", "ok");
+}
+function importProject(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const p = JSON.parse(r.result);
+      if (p.format !== "psceng-project") throw new Error("não é um projeto PsEng");
+      project = p; sceneName = p.mainScene in p.scenes ? p.mainScene : Object.keys(p.scenes)[0];
+      selId = null; changed(); out(`Projeto "${p.name}" importado.`, "ok");
+    } catch (e) { out("falha ao importar: " + e.message, "err"); }
+  };
+  r.readAsText(file);
+}
+
+const MENUS = {
+  cena: [["Nova cena", newScene], ["Excluir nó selecionado", deleteNode], ["Duplicar nó", duplicateNode]],
+  projeto: [["Configurações: nome do projeto", renameProject], ["Exportar projeto (.json)", exportProject], ["Importar projeto (.json)", () => $("#file-in").click()], ["Alvo: PSP (480×272)", () => out("Alvo PSP: use --target psp no CLI.")], ["Alvo: PS2 (640×448)", () => out("Alvo PS2: use --target ps2 no CLI.")]],
+  depurar: [["Executar prévia", play], ["Parar prévia", stop], ["Compilar e rodar no PC (CLI: psceng run)", () => out("Use: python3 psceng/cli/psceng.py run <projeto>.json", "ok")]],
+  editor: [["Restaurar projeto de exemplo", () => { project = defaultProject(); sceneName = "main"; selId = null; changed(); out("Projeto de exemplo restaurado."); }], ["Limpar saída", () => ($("#output").textContent = "")]],
+  ajuda: [["Atalhos: arraste (2D: pan com botão direito; 3D: girar com esquerdo)", () => {}], ["Sobre PsEng", () => out("PsEng — engine para PSP e PS2 (protótipo).")]],
+};
+function renameProject() { const n = prompt("Nome do projeto:", project.name); if (n) { project.name = n; changed(); } }
+function duplicateNode() {
+  const n = sel(); if (!n) return;
+  const c = JSON.parse(JSON.stringify(n)); c.id = "n" + Date.now().toString(36) + (uid++); c.name += " (cópia)"; c.pos = (c.pos || [0,0,0]).map((v, i) => v + (i === 0 ? 0.5 : 0));
+  nodes().push(c); selId = c.id; changed();
+}
+function openMenu(name, anchor) {
+  const dd = $("#dropdown");
+  if (!dd.classList.contains("hidden") && dd.dataset.m === name) { dd.classList.add("hidden"); return; }
+  dd.dataset.m = name; dd.innerHTML = "";
+  for (const [label, fn] of MENUS[name]) {
+    const b = document.createElement("button"); b.textContent = label;
+    b.onclick = () => { dd.classList.add("hidden"); fn(); };
+    dd.appendChild(b);
+  }
+  dd.style.left = anchor.offsetLeft + "px";
+  dd.classList.remove("hidden");
+}
+
+/* ---------- viewport 2D ---------- */
+const cv2 = $("#cv2d"), c2 = cv2.getContext("2d");
+const cv3 = $("#cv3d"), c3 = cv3.getContext("2d");
+function resize() {
+  for (const c of [cv2, cv3]) { const r = c.parentElement.getBoundingClientRect(); c.width = r.width * devicePixelRatio; c.height = r.height * devicePixelRatio; }
+}
+function draw2() {
+  const W = cv2.width, H = cv2.height, s = devicePixelRatio * view2.zoom;
+  c2.setTransform(1, 0, 0, 1, 0, 0);
+  c2.fillStyle = scene().clearColor || "#202030"; c2.fillRect(0, 0, W, H);
+  // resolução do alvo (480x272) como moldura
+  const ox = W / 2 - view2.x * s, oy = H / 2 - view2.y * s;
+  c2.strokeStyle = "#ffffff22"; c2.lineWidth = 1;
+  for (let x = -2000; x <= 2000; x += 40) { c2.beginPath(); c2.moveTo(ox + x * s, 0); c2.lineTo(ox + x * s, H); c2.stroke(); }
+  for (let y = -2000; y <= 2000; y += 40) { c2.beginPath(); c2.moveTo(0, oy + y * s); c2.lineTo(W, oy + y * s); c2.stroke(); }
+  c2.strokeStyle = "#ffffff55"; c2.strokeRect(ox - 240 * s, oy - 136 * s, 480 * s, 272 * s);
+  for (const n of nodes()) {
+    if (n.type !== "rect2d") continue;
+    const w = worldOf(n), hw = (n.size?.[0] || 0) / 2, hh = (n.size?.[1] || 0) / 2;
+    const corners = [[-hw,-hh,0],[hw,-hh,0],[hw,hh,0],[-hw,hh,0]].map((c) => apply(w, c));
+    c2.beginPath();
+    corners.forEach((c, i) => { const X = ox + c[0] * s, Y = oy + c[1] * s; i ? c2.lineTo(X, Y) : c2.moveTo(X, Y); });
+    c2.closePath(); c2.fillStyle = n.color || "#fff"; c2.globalAlpha = 0.85; c2.fill(); c2.globalAlpha = 1;
+    if (n.id === selId) { c2.strokeStyle = "#ffd24a"; c2.lineWidth = 2; c2.stroke(); c2.lineWidth = 1; }
+  }
+  for (const n of nodes()) {
+    if (n.type !== "camera2d") continue;
+    const w = worldOf(n), X = ox + w.p[0] * s, Y = oy + w.p[1] * s;
+    c2.strokeStyle = "#7fc8ff"; c2.beginPath(); c2.arc(X, Y, 8, 0, 7); c2.stroke();
+    if (n.id === selId) { c2.fillStyle = "#ffd24a"; c2.fillRect(X - 3, Y - 3, 6, 6); }
+  }
+  $("#view-label").textContent = "Visão 2D (pan: botão direito · zoom: roda)";
+  $("#vp-info").textContent = `${sceneName} · ${nodes().length} nós · zoom ${view2.zoom.toFixed(2)}×`;
+}
+
+/* ---------- viewport 3D ---------- */
+function proj3(p, cam) {
+  // câmera orbital olhando para a origem
+  const cy = Math.cos(orbit.pitch), sy = Math.sin(orbit.pitch);
+  const eye = [orbit.dist * cy * Math.sin(orbit.yaw), orbit.dist * sy, orbit.dist * cy * Math.cos(orbit.yaw)];
+  const f = norm([-eye[0], -eye[1], -eye[2]]);
+  const r = norm(cross(f, [0, 1, 0]));
+  const u = cross(r, f);
+  const d = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]];
+  const x = dot(d, r), y = dot(d, u), z = dot(d, f);
+  if (z < 0.1) return null;
+  const focal = (cv3.height / 2) / Math.tan(30 * Math.PI / 180);
+  return { X: cv3.width / 2 + x / z * focal, Y: cv3.height / 2 - y / z * focal, z };
+}
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+const CUBE_F = [[0,1,2,3],[4,5,6,7]]; // não usado: faces abaixo
+const CUBE = [[-.5,-.5,-.5],[.5,-.5,-.5],[.5,.5,-.5],[-.5,.5,-.5],[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]];
+const FACES = [[4,5,6,7],[1,0,3,2],[5,1,2,6],[0,4,7,3],[7,6,2,3],[0,1,5,4]];
+function hexToRgb(h) { const n = parseInt((h || "#ffffff").slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function draw3() {
+  const W = cv3.width, H = cv3.height;
+  c3.setTransform(1, 0, 0, 1, 0, 0);
+  c3.fillStyle = scene().clearColor || "#202030"; c3.fillRect(0, 0, W, H);
+  // grade do chão
+  c3.strokeStyle = "#ffffff1c"; c3.lineWidth = 1;
+  for (let i = -10; i <= 10; i++) {
+    for (const [a, b] of [[[i,0,-10],[i,0,10]], [[-10,0,i],[10,0,i]]]) {
+      const A = proj3(a), B = proj3(b);
+      if (A && B) { c3.beginPath(); c3.moveTo(A.X, A.Y); c3.lineTo(B.X, B.Y); c3.stroke(); }
+    }
+  }
+  const polys = [];
+  for (const n of nodes()) {
+    if (n.type !== "mesh3d") continue;
+    const w = worldOf(n);
+    const base = hexToRgb(n.color);
+    if (n.shape === "plane") {
+      const quad = [[-.5,0,-.5],[.5,0,-.5],[.5,0,.5],[-.5,0,.5]].map((v) => apply(w, v));
+      polys.push({ pts: quad, col: base, z: avgZ(quad), sel: n.id === selId, fill: 0.7 });
+      continue;
+    }
+    const v = CUBE.map((c) => apply(w, c));
+    for (const f of FACES) {
+      const q = f.map((i) => v[i]);
+      const nrm = norm(cross([q[1][0]-q[0][0], q[1][1]-q[0][1], q[1][2]-q[0][2]], [q[2][0]-q[0][0], q[2][1]-q[0][1], q[2][2]-q[0][2]]));
+      const lit = 0.45 + 0.55 * Math.abs(nrm[1] * 0.6 + nrm[2] * 0.3 + nrm[0] * 0.2);
+      polys.push({ pts: q, col: base.map((c) => c * lit), z: avgZ(q), sel: n.id === selId, fill: 1 });
+    }
+  }
+  polys.sort((a, b) => b.z - a.z);
+  for (const p of polys) {
+    const P = p.pts.map((q) => proj3(q)); if (P.some((x) => !x)) continue;
+    c3.beginPath(); P.forEach((q, i) => (i ? c3.lineTo(q.X, q.Y) : c3.moveTo(q.X, q.Y))); c3.closePath();
+    c3.fillStyle = `rgb(${p.col.map(Math.round).join(",")})`; c3.fill();
+    c3.strokeStyle = p.sel ? "#ffd24a" : "#00000040"; c3.lineWidth = p.sel ? 2 : 1; c3.stroke();
+  }
+  // câmera 3D de cena (ícone)
+  for (const n of nodes()) {
+    if (n.type !== "camera3d") continue;
+    const w = worldOf(n), P = proj3(w.p);
+    if (P) { c3.fillStyle = n.id === selId ? "#ffd24a" : "#7fc8ff"; c3.beginPath(); c3.arc(P.X, P.Y, 6, 0, 7); c3.fill(); }
+  }
+  $("#view-label").textContent = "Visão 3D (girar: arraste · zoom: roda)";
+  $("#vp-info").textContent = `${sceneName} · ${nodes().length} nós · perspectiva`;
+}
+function avgZ(q) { return q.reduce((s, p) => s + proj3(p)?.z || 0, 0) / q.length; }
+
+/* ---------- prévia (play) ---------- */
+let rafId = 0, last = 0;
+function play() {
+  if (playing) return;
+  playing = true; $("#btn-play").classList.add("active"); out("Prévia iniciada (setas/WASD move nós controláveis).", "ok");
+  const step = (t) => {
+    if (!playing) return;
+    const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
+    let dx = 0, dy = 0;
+    if (keys.has("ArrowLeft") || keys.has("a")) dx -= 1;
+    if (keys.has("ArrowRight") || keys.has("d")) dx += 1;
+    if (keys.has("ArrowUp") || keys.has("w")) dy -= 1;
+    if (keys.has("ArrowDown") || keys.has("s")) dy += 1;
+    if (dx || dy) for (const n of nodes()) {
+      if (!n.controllable) continue;
+      if (n.type === "mesh3d") { n.pos[0] += dx * 3 * dt; n.pos[2] += dy * 3 * dt; }
+      else { n.pos[0] += dx * 120 * dt; n.pos[1] += dy * 120 * dt; }
+    }
+    if (dx || dy) renderAll(false);
+    rafId = requestAnimationFrame(step);
+  };
+  last = performance.now();
+  rafId = requestAnimationFrame(step);
+}
+function stop() { if (!playing) return; playing = false; cancelAnimationFrame(rafId); $("#btn-play").classList.remove("active"); save(); out("Prévia parada."); renderInspector(); }
+
+/* ---------- render ---------- */
+function renderAll(full = true) {
+  if (full) { renderTree(); renderFS(); renderInspector(); $("#tab-name").textContent = sceneName; }
+  if (mode === "2d") draw2(); else draw3();
+}
+
+function setMode(m) {
+  mode = m;
+  $("#btn-2d").classList.toggle("active", m === "2d");
+  $("#btn-3d").classList.toggle("active", m === "3d");
+  cv2.classList.toggle("hidden", m !== "2d");
+  cv3.classList.toggle("hidden", m !== "3d");
+  renderAll(false);
+}
+
+/* ---------- eventos ---------- */
+let drag = null;
+cv2.addEventListener("contextmenu", (e) => e.preventDefault());
+cv2.addEventListener("mousedown", (e) => {
+  const r = cv2.getBoundingClientRect(), s = devicePixelRatio * view2.zoom;
+  if (e.button === 2 || e.button === 1) { drag = { type: "pan", x: e.clientX, y: e.clientY, vx: view2.x, vy: view2.y }; return; }
+  const mx = (e.clientX - r.left) * devicePixelRatio, my = (e.clientY - r.top) * devicePixelRatio;
+  const wx = (mx - cv2.width / 2) / s + view2.x, wy = (my - cv2.height / 2) / s + view2.y;
+  let hit = null;
+  for (const n of nodes()) {
+    if (n.type !== "rect2d") continue;
+    const w = worldOf(n), hw = (n.size?.[0] || 0) / 2, hh = (n.size?.[1] || 0) / 2;
+    const lx = wx - w.p[0], ly = wy - w.p[1];
+    if (Math.abs(lx) <= hw && Math.abs(ly) <= hh) hit = n;
+  }
+  selId = hit ? hit.id : null;
+  if (hit) drag = { type: "move", node: hit, sx: wx, sy: wy, px: hit.pos[0], py: hit.pos[1] };
+  renderAll();
+});
+window.addEventListener("mousemove", (e) => {
+  if (!drag) return;
+  if (drag.type === "pan") {
+    view2.x = drag.vx - (e.clientX - drag.x) / view2.zoom; view2.y = drag.vy - (e.clientY - drag.y) / view2.zoom; draw2();
+  } else if (drag.type === "move") {
+    const r = cv2.getBoundingClientRect(), s = devicePixelRatio * view2.zoom;
+    const wx = ((e.clientX - r.left) * devicePixelRatio - cv2.width / 2) / s + view2.x;
+    const wy = ((e.clientY - r.top) * devicePixelRatio - cv2.height / 2) / s + view2.y;
+    drag.node.pos[0] = Math.round(drag.px + wx - drag.sx); drag.node.pos[1] = Math.round(drag.py + wy - drag.sy);
+    renderInspector(); draw2();
+  } else if (drag.type === "orbit") {
+    orbit.yaw -= (e.clientX - drag.x) * 0.01; orbit.pitch = Math.max(-1.4, Math.min(1.4, orbit.pitch + (e.clientY - drag.y) * 0.01));
+    drag.x = e.clientX; drag.y = e.clientY; draw3();
+  }
+});
+window.addEventListener("mouseup", () => { if (drag && drag.type === "move") save(); drag = null; });
+cv2.addEventListener("wheel", (e) => { e.preventDefault(); view2.zoom = Math.max(0.2, Math.min(6, view2.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); draw2(); }, { passive: false });
+cv3.addEventListener("mousedown", (e) => { drag = { type: "orbit", x: e.clientX, y: e.clientY }; });
+cv3.addEventListener("wheel", (e) => { e.preventDefault(); orbit.dist = Math.max(2, Math.min(60, orbit.dist * (e.deltaY < 0 ? 0.9 : 1.1))); draw3(); }, { passive: false });
+window.addEventListener("keydown", (e) => { if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return; keys.add(e.key.length === 1 ? e.key.toLowerCase() : e.key); if (e.key === "Delete") deleteNode(); });
+window.addEventListener("keyup", (e) => keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
+document.querySelectorAll("[data-menu]").forEach((b) => b.addEventListener("click", () => openMenu(b.dataset.menu, b)));
+document.addEventListener("click", (e) => { if (!e.target.closest("#dropdown,[data-menu]")) $("#dropdown").classList.add("hidden"); });
+$("#btn-2d").onclick = () => setMode("2d");
+$("#btn-3d").onclick = () => setMode("3d");
+$("#btn-script").onclick = () => out("Scripts ainda não existem no PsEng: a lógica de jogo é escrita em C no runtime.", "err");
+$("#btn-lib").onclick = () => out("Biblioteca de ativos: em breve.", "err");
+$("#btn-play").onclick = play;
+$("#btn-stop").onclick = stop;
+$("#btn-add").onclick = addNode;
+$("#btn-del").onclick = deleteNode;
+$("#file-in").onchange = (e) => e.target.files[0] && importProject(e.target.files[0]);
+const addSel = $("#add-type");
+for (const [k, v] of Object.entries(NODE_TYPES)) addSel.insertAdjacentHTML("beforeend", `<option value="${k}">${v.label}</option>`);
+window.addEventListener("resize", () => { resize(); renderAll(false); });
+
+project = load();
+sceneName = project.mainScene in project.scenes ? project.mainScene : Object.keys(project.scenes)[0];
+resize();
+out("PsEng editor pronto. Projeto: " + project.name);
+setMode("2d");
+renderAll();
+})();

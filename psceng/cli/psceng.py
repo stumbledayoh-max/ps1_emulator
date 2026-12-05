@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""
+PsEng CLI — exporta projetos do editor para código C de PSP e PS2.
+
+Uso:
+  psceng.py init <pasta> [--name NOME]
+  psceng.py export <projeto.json> --target {host,psp,ps2} -o <saida>
+  psceng.py run <projeto.json> [--frames N] [--out PASTA]   (compila e roda no PC)
+
+Formato do projeto (psceng-project, version 1):
+  {
+    "format": "psceng-project", "version": 1,
+    "name": "Demo", "mainScene": "main",
+    "scenes": { "main": { "nodes": [ {id, name, type, parent, pos, rot, scale,
+                                       shape, size, color, alpha, fov, controllable} ] } }
+  }
+Tipos de nó: node | rect2d | camera2d | mesh3d | camera3d
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RUNTIME = os.path.normpath(os.path.join(HERE, "..", "runtime"))
+
+TYPE_MAP = {
+    "node": "PS_T_NODE",
+    "rect2d": "PS_T_RECT2D",
+    "camera2d": "PS_T_CAMERA2D",
+    "mesh3d": "PS_T_MESH3D",
+    "camera3d": "PS_T_CAMERA3D",
+}
+SHAPE_MAP = {"cube": "PS_SHAPE_CUBE", "plane": "PS_SHAPE_PLANE"}
+TARGETS = {
+    # alvo: (largura, altura, plataforma .c, copia do núcleo)
+    "host": (480, 272, "pse_host.c"),
+    "psp": (480, 272, "pse_psp.c"),
+    "ps2": (640, 448, "pse_ps2.c"),
+}
+
+
+class PsEngError(Exception):
+    pass
+
+
+def ident(name):
+    s = re.sub(r"[^0-9A-Za-z_]", "_", name)
+    if not s or s[0].isdigit():
+        s = "_" + s
+    return s
+
+
+def cstr(s):
+    return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def f(v):
+    return repr(float(v)) + "f" if not float(v).is_integer() else f"{float(v):.1f}f"
+
+
+def vec(v, n, default):
+    v = list(v) if isinstance(v, (list, tuple)) else []
+    v = (v + default[len(v):])[:n]
+    return "{" + ", ".join(f(x) for x in v) + "}"
+
+
+def color_hex(c, alpha=255):
+    c = (c or "#ffffff").lstrip("#")
+    if len(c) != 6:
+        raise PsEngError(f"cor inválida: #{c}")
+    a = max(0, min(255, int(alpha)))
+    return f"0x{a:02X}{c.upper()}u"
+
+
+def order_nodes(nodes, scene_name):
+    """Ordena nós com pai antes do filho e converte ids em índices."""
+    by_id = {}
+    for n in nodes:
+        nid = n.get("id") or n.get("name")
+        if nid in by_id:
+            raise PsEngError(f"cena '{scene_name}': id duplicado '{nid}'")
+        by_id[nid] = n
+    out, index, visiting = [], {}, set()
+
+    def visit(nid):
+        if nid in index:
+            return
+        if nid in visiting:
+            raise PsEngError(f"cena '{scene_name}': ciclo de hierarquia em '{nid}'")
+        visiting.add(nid)
+        n = by_id[nid]
+        p = n.get("parent")
+        if p not in (None, ""):
+            if p not in by_id:
+                raise PsEngError(f"cena '{scene_name}': pai '{p}' não existe")
+            visit(p)
+        index[nid] = len(out)
+        out.append(n)
+        visiting.discard(nid)
+
+    for nid in by_id:
+        visit(nid)
+    return out, index
+
+
+def emit_scene(name, scene, width, height):
+    nodes, index = order_nodes(scene.get("nodes", []), name)
+    ident_name = ident(name)
+    lines = [f"static const PsNodeDef ps_nodes_{ident_name}[] = {{"]
+    if not nodes:
+        lines.append('  { .name = "", .type = PS_T_NODE, .parent = -1, .scale = {1.0f, 1.0f, 1.0f} },')
+    for n in nodes:
+        t = n.get("type", "node")
+        if t not in TYPE_MAP:
+            raise PsEngError(f"cena '{name}': tipo de nó desconhecido '{t}'")
+        shape = SHAPE_MAP.get(n.get("shape", "cube"), "PS_SHAPE_CUBE")
+        parent = index[n["parent"]] if n.get("parent") not in (None, "") else -1
+        lines.append(
+            "  { .name = %s, .type = %s, .shape = %s, .controllable = %d, .parent = %d,\n"
+            "    .pos = %s, .rot = %s, .scale = %s,\n"
+            "    .size = %s, .color = %s, .fov = %s },"
+            % (
+                cstr(n.get("name", "Node")), TYPE_MAP[t], shape,
+                1 if n.get("controllable") else 0, parent,
+                vec(n.get("pos", []), 3, [0, 0, 0]),
+                vec(n.get("rot", []), 3, [0, 0, 0]),
+                vec(n.get("scale", []), 3, [1, 1, 1]),
+                vec(n.get("size", []), 2, [0, 0]),
+                color_hex(n.get("color", "#ffffff"), n.get("alpha", 255)),
+                f(n.get("fov", 60) or 60),
+            )
+        )
+    lines.append("};")
+    count = 0 if not nodes else len(nodes)
+    bg = scene.get("clearColor", "#202030")
+    lines.append(
+        "static const PsSceneDef ps_scene_%s = { %s, %d, %d, %d, ps_nodes_%s, %s };"
+        % (ident_name, cstr(name), width, height, count, ident_name, color_hex(bg))
+    )
+    return "\n".join(lines) + "\n"
+
+
+def generate_game_data(project, width, height):
+    scenes = project.get("scenes", {})
+    if not scenes:
+        raise PsEngError("o projeto não tem cenas")
+    main = project.get("mainScene")
+    if main not in scenes:
+        raise PsEngError(f"cena principal '{main}' não existe")
+    parts = [
+        "/* Gerado pelo PsEng (psceng export). Não edite à mão. */",
+        '#include "pseng.h"',
+        "",
+    ]
+    for name, scene in scenes.items():
+        parts.append(emit_scene(name, scene, width, height))
+    parts.append("const PsSceneDef *pseng_main_scene(void)")
+    parts.append("{ return &ps_scene_%s; }" % ident(main))
+    return "\n".join(parts) + "\n"
+
+
+PSP_MAKEFILE = """# Gerado pelo PsEng. Requer PSPSDK (PSPDEV / PSPSDK no PATH).
+TARGET = {target}
+OBJS = pseng_core.o {plat} game_data.o
+INCDIR = .
+CFLAGS = -O2 -G0 -Wall -Wno-unused-parameter
+CXXFLAGS = $(CFLAGS) -fno-exceptions -fno-rtti
+ASFLAGS = $(CFLAGS)
+BUILD_PRX = 1
+PSP_EBOOT_TITLE = {title}
+PSP_EBOOT = EBOOT.PBP
+PSPSDK = $(shell psp-config --pspsdk-path)
+LIBS = -lpspctrl -lpspdisplay -lpspdebug -lpspgu
+include $(PSPSDK)/lib/build.mak
+"""
+
+PS2_MAKEFILE = """# Gerado pelo PsEng. Requer PS2SDK + gsKit (PS2DEV no ambiente).
+EE_BIN = {target}.elf
+EE_OBJS = pseng_core.o {plat} game_data.o
+EE_INCS += -I.
+EE_CFLAGS += -O2 -Wall -Wno-unused-parameter
+EE_LIBS = -lgskit -ldmakit -lpad -lc -lm
+include $(PS2SDK)/samples/Makefile.pref
+include $(PS2SDK)/samples/Makefile.eeglobal
+"""
+
+
+def copy_runtime(out_dir, target):
+    os.makedirs(out_dir, exist_ok=True)
+    shutil.copy(os.path.join(RUNTIME, "include", "pseng.h"), out_dir)
+    shutil.copy(os.path.join(RUNTIME, "src", "pseng_core.c"), out_dir)
+    shutil.copy(os.path.join(RUNTIME, "platform", TARGETS[target][2]), out_dir)
+
+
+def export(project_path, target, out_dir):
+    if target not in TARGETS:
+        raise PsEngError(f"alvo inválido: {target}")
+    with open(project_path, encoding="utf-8") as fh:
+        project = json.load(fh)
+    if project.get("format") != "psceng-project":
+        raise PsEngError("arquivo não é um projeto PsEng (format != psceng-project)")
+    width, height, _ = TARGETS[target]
+    data = generate_game_data(project, width, height)
+    os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(out_dir, "game_data.c"), "w", encoding="utf-8") as fh:
+        fh.write(data)
+    if target == "host":
+        return out_dir
+    copy_runtime(out_dir, target)
+    tname = re.sub(r"[^0-9A-Za-z_]", "_", project.get("name", "game")) or "game"
+    plat = TARGETS[target][2]
+    if target == "psp":
+        mk = PSP_MAKEFILE.format(target=tname, plat=plat[:-2] + ".o", title=project.get("name", "PsEng Game"))
+    else:
+        mk = PS2_MAKEFILE.format(target=tname, plat=plat[:-2] + ".o")
+    with open(os.path.join(out_dir, "Makefile"), "w", encoding="utf-8") as fh:
+        fh.write(mk)
+    return out_dir
+
+
+def cmd_init(args):
+    d = args.dir
+    os.makedirs(os.path.join(d, "scenes"), exist_ok=True)
+    proj = {
+        "format": "psceng-project", "version": 1,
+        "name": args.name or os.path.basename(os.path.abspath(d)),
+        "mainScene": "main",
+        "scenes": {"main": {"clearColor": "#202030", "nodes": [
+            {"id": "cam", "name": "Camera", "type": "camera3d", "parent": None,
+             "pos": [0, 2, 5], "rot": [-15, 0, 0], "scale": [1, 1, 1], "fov": 60},
+        ]}},
+    }
+    with open(os.path.join(d, "project.json"), "w", encoding="utf-8") as fh:
+        json.dump(proj, fh, indent=2, ensure_ascii=False)
+    print(f"projeto criado em {d}")
+
+
+def cmd_export(args):
+    out = export(args.project, args.target, args.out)
+    print(f"exportado ({args.target}) -> {out}")
+
+
+def cmd_run(args):
+    cc = os.environ.get("CC", "gcc")
+    with tempfile.TemporaryDirectory() as tmp:
+        export(args.project, "host", tmp)
+        exe = os.path.join(tmp, "pseng_host")
+        srcs = [os.path.join(RUNTIME, "src", "pseng_core.c"),
+                os.path.join(RUNTIME, "platform", "pse_host.c"),
+                os.path.join(tmp, "game_data.c")]
+        subprocess.run([cc, "-std=c99", "-O2", "-Wall", "-Wno-unused-parameter",
+                        "-I", os.path.join(RUNTIME, "include"), "-o", exe, *srcs, "-lm"],
+                       check=True)
+        os.makedirs(args.out, exist_ok=True)
+        env = dict(os.environ, PSENG_OUT=args.out)
+        subprocess.run([exe, str(args.frames)], check=True, env=env)
+    print(f"frames em {args.out}")
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="psceng", description="PsEng CLI (PSP / PS2)")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    pi = sub.add_parser("init", help="cria um projeto novo")
+    pi.add_argument("dir")
+    pi.add_argument("--name")
+    pi.set_defaults(fn=cmd_init)
+    pe = sub.add_parser("export", help="gera código para PSP / PS2")
+    pe.add_argument("project")
+    pe.add_argument("--target", choices=list(TARGETS), required=True)
+    pe.add_argument("-o", "--out", required=True)
+    pe.set_defaults(fn=cmd_export)
+    pr = sub.add_parser("run", help="compila e roda no PC para testes")
+    pr.add_argument("project")
+    pr.add_argument("--frames", type=int, default=180)
+    pr.add_argument("--out", default="frames")
+    pr.set_defaults(fn=cmd_run)
+    args = p.parse_args(argv)
+    try:
+        args.fn(args)
+    except PsEngError as e:
+        print(f"erro: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
