@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlayStation 5 System UI — PSP Homebrew</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Studio Toolbar -->
+  <header class="studio-bar">
+    <div class="brand">
+      <span class="ps-pill">PSP × PS5</span>
+      <div>
+        <h1>PS5 System UI — Interface Original</h1>
+        <p>Sistema limpo de fábrica (sem jogos instalados) · Homebrew Nativo PSP (480×272)</p>
+      </div>
+    </div>
+
+    <div class="toolbar-actions">
+      <button id="btnToggleShell" class="tool-btn" title="Alternar entre Console PSP e Tela Cheia">
+        <span id="shellModeLabel">Modo Tela Cheia</span>
+      </button>
+      <a href="downloads/PS5_Dashboard_PSP.iso" download class="tool-btn primary">
+        ⬇ Baixar ISO (PPSSPP)
+      </a>
+      <a href="downloads/PS5_Dashboard_PSP_Homebrew.zip" download class="tool-btn accent">
+        ⬇ Baixar EBOOT.PBP (.ZIP)
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Stage: Sony PSP-3000 Console -->
+  <main class="stage" id="stageContainer">
+    <div class="psp-console" id="pspConsole">
+      <button class="psp-trigger trigger-l" data-psp="L" title="Botão L (Jogos)">L</button>
+      <button class="psp-trigger trigger-r" data-psp="R" title="Botão R (Mídia)">R</button>
+
+      <div class="psp-body">
+        <!-- Left Wing -->
+        <div class="psp-wing left-wing">
+          <div class="led-group">
+            <span class="led wlan-led" title="WLAN"></span>
+            <span class="led ms-led" title="Memory Stick"></span>
+          </div>
+
+          <div class="dpad">
+            <button class="dpad-btn up" data-psp="UP" aria-label="Cima">▲</button>
+            <button class="dpad-btn left" data-psp="LEFT" aria-label="Esquerda">◀</button>
+            <div class="dpad-center"></div>
+            <button class="dpad-btn right" data-psp="RIGHT" aria-label="Direita">▶</button>
+            <button class="dpad-btn down" data-psp="DOWN" aria-label="Baixo">▼</button>
+          </div>
+
+          <div class="analog-nub" id="analogNub" title="Analógico PSP">
+            <div class="nub-texture"></div>
+          </div>
+        </div>
+
+        <!-- Center Screen Bezel (16:9 PSP Widescreen) -->
+        <div class="psp-screen-frame">
+          <div class="psp-screen" id="ps5Viewport">
+            <div class="bg-layer" id="bgLayerA"></div>
+            <div class="bg-layer" id="bgLayerB"></div>
+            <canvas id="particleCanvas" width="960" height="544"></canvas>
+
+            <!-- 1. AUTHENTIC PS5 BOOT SCREEN (Exact Concentric Circle + Official PS Logo) -->
+            <section class="screen-view active" id="viewBoot">
+              <div class="boot-content">
+                <p class="boot-prompt" id="bootPromptText">Press the PS button on your controller.</p>
+                <button class="ps-boot-circle" id="btnBootPS" title="Press the PS button">
+                  <img src="assets/ps_boot_btn.png" alt="PlayStation Button" />
+                  <span class="boot-ring"></span>
+                </button>
+              </div>
+            </section>
+
+            <!-- 2. AUTHENTIC PS5 USER LOGIN SCREEN (Circular Profile, Clean Stock Look) -->
+            <section class="screen-view" id="viewLogin">
+              <div class="login-overlay">
+                <h2 id="loginTitle">Bem-vindo de volta ao PlayStation</h2>
+                <p class="login-sub" id="loginSub">Quem está usando este controle?</p>
+
+                <div class="login-users-row">
+                  <div class="login-circle-option muted-opt" id="btnAddUser" title="Adicionar Usuário">
+                    <div class="circle-avatar plus-circle">＋</div>
+                    <span>Adicionar usuário</span>
+                  </div>
+
+                  <div class="login-circle-option active-user" id="loginUserCard">
+                    <div class="circle-avatar main-avatar">
+                      <img src="assets/avatar.png" alt="Usuário 1" />
+                      <span class="online-dot"></span>
+                    </div>
+                    <strong>Usuário 1</strong>
+                    <small><span class="btn-glyph">✕</span> Entrar</small>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 3. CLEAN STOCK PS5 SYSTEM DASHBOARD (NO INSTALLED GAMES!) -->
+            <section class="screen-view" id="viewHome">
+              <div class="ps5-topbar">
+                <div class="ps5-tabs">
+                  <button class="ps5-tab active" id="tabGames" data-tab="games">Jogos</button>
+                  <button class="ps5-tab" id="tabMedia" data-tab="media">Mídia</button>
+                </div>
+
+                <div class="ps5-status-right">
+                  <button class="top-icon-btn" id="topBtnSearch" title="Pesquisar">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3">
+                      <circle cx="11" cy="11" r="7"></circle>
+                      <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+                    </svg>
+                  </button>
+                  <button class="top-icon-btn" id="topBtnSettings" title="Configurações">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1">
+                      <circle cx="12" cy="12" r="3.2"></circle>
+                      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                  </button>
+                  <button class="top-avatar-btn" id="topBtnProfile" title="Perfil Usuário 1">
+                    <img src="assets/avatar.png" alt="Perfil" />
+                    <span class="online-dot"></span>
+                  </button>
+                  <span class="ps5-clock" id="ps5Clock">13:26</span>
+                </div>
+              </div>
+
+              <!-- Horizontal System Carousel (Only native PS5 system icons!) -->
+              <div class="ps5-carousel-wrap">
+                <div class="ps5-carousel" id="ps5Carousel"></div>
+                <div class="selected-inline-title" id="selectedInlineTitle"></div>
+              </div>
+
+              <!-- Left System Details -->
+              <div class="ps5-hero-left" id="heroLeft">
+                <div class="hero-kicker" id="heroKicker">PLAYSTATION 5</div>
+                <h2 class="hero-logo-main" id="heroLogoMain">Boas-vindas ao PS5</h2>
+                <p class="hero-tagline" id="heroTagline"></p>
+                <div class="hero-actions" id="heroActions"></div>
+              </div>
+
+              <!-- Right System Widget Card (Storage / Controller / Status — NO game trophies!) -->
+              <div class="ps5-trophy-box" id="systemInfoCard"></div>
+
+              <!-- PS5 Control Center Overlay (PS Button) -->
+              <div class="control-center-overlay hidden" id="ccOverlay">
+                <div class="cc-cards-row" id="ccCardsRow"></div>
+                <div class="cc-power-popup hidden" id="ccPowerPopup">
+                  <button data-power="rest">Entrar no Modo de Repouso</button>
+                  <button data-power="reboot">Reiniciar o PS5</button>
+                </div>
+                <div class="cc-dock" id="ccDock"></div>
+                <div class="cc-label-bar" id="ccLabelBar">Início</div>
+              </div>
+            </section>
+
+            <!-- 4. PS5 SYSTEM SETTINGS -->
+            <section class="screen-view" id="viewSettings">
+              <div class="settings-backdrop">
+                <div class="settings-header">
+                  <h2 id="settingsHeaderTitle">Configurações</h2>
+                  <span class="ps5-clock" id="ps5ClockSettings">13:26</span>
+                </div>
+                <div class="settings-grid">
+                  <div class="settings-cats" id="settingsCats"></div>
+                  <div class="settings-rows-panel">
+                    <h3 id="settingsCatTitle">Sistema</h3>
+                    <p id="settingsCatSub"></p>
+                    <div class="settings-rows" id="settingsRows"></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 5. PS5 REST MODE -->
+            <section class="screen-view" id="viewRest">
+              <div class="rest-screen">
+                <div class="amber-bar"></div>
+                <h3>Modo de Repouso do PS5</h3>
+                <p>Mantendo os controles carregados e o sistema pronto...</p>
+                <span class="rest-wake">Pressione o botão <strong>PS</strong> no controle para religar</span>
+              </div>
+            </section>
+
+            <!-- System Modal -->
+            <div class="ps5-modal-overlay hidden" id="modalOverlay">
+              <div class="ps5-modal-card" id="modalCard"></div>
+            </div>
+
+            <!-- System Notification Toast -->
+            <div class="ps5-toast hidden" id="ps5Toast"></div>
+          </div>
+
+          <!-- PSP Chin Bar -->
+          <div class="psp-chin">
+            <div class="chin-left">
+              <button class="chin-btn ps-home-btn" data-psp="HOME" title="Botão PS / Control Center">PS</button>
+              <button class="chin-btn" data-psp="VOLDOWN" title="Diminuir Volume">−</button>
+              <button class="chin-btn" data-psp="VOLUP" title="Aumentar Volume">+</button>
+            </div>
+            <div class="psp-logo-mark">PSP</div>
+            <div class="chin-right">
+              <button class="chin-btn" data-psp="SELECT" title="Botão PS / Control Center">SELECT</button>
+              <button class="chin-btn" data-psp="START" title="Confirmar / Control Center">START</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Wing -->
+        <div class="psp-wing right-wing">
+          <div class="led-group right-leds">
+            <span class="led power-led on" title="Power On"></span>
+          </div>
+
+          <div class="face-buttons">
+            <button class="face-btn triangle" data-psp="TRIANGLE" title="Triângulo (Configurações)">△</button>
+            <button class="face-btn square" data-psp="SQUARE" title="Quadrado (Opções)">□</button>
+            <button class="face-btn circle" data-psp="CIRCLE" title="Bolinha (Voltar)">○</button>
+            <button class="face-btn cross" data-psp="CROSS" title="Xis (Confirmar)">✕</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Instructions Below PSP -->
+    <section class="howto-panel">
+      <div class="howto-col">
+        <h3>Controles (PSP & Teclado)</h3>
+        <p>
+          Clique no círculo central <strong>PS</strong> ou aperte <kbd>Enter</kbd>/<kbd>Espaço</kbd> para ligar ·
+          <kbd>Setas</kbd> navegar · <kbd>Enter</kbd>/<kbd>Z</kbd> (✕) abrir · <kbd>Backspace</kbd>/<kbd>X</kbd> (○) voltar ·
+          <kbd>Q</kbd>/<kbd>E</kbd> (L/R) trocar abas · <kbd>Espaço</kbd> (Botão PS) abrir o <strong>Control Center</strong> · <kbd>C</kbd> (△) <strong>Configurações</strong>.
+        </p>
+      </div>
+      <div class="howto-col">
+        <h3>Rodar no PPSSPP ou PSP Real</h3>
+        <p>
+          <strong>PPSSPP:</strong> Baixe o <code>PS5_Dashboard_PSP.iso</code> no topo e abra direto no emulador.<br />
+          <strong>PSP Desbloqueado:</strong> Extraia o <code>PS5_Dashboard_PSP_Homebrew.zip</code> em <code>ms0:/PSP/GAME/PS5_Dashboard/EBOOT.PBP</code>.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
