@@ -91,16 +91,19 @@ jobs:
     needs: host
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    container: pspdev/pspdev:latest
+    # Sem `container:`: as ações JavaScript (download/upload) não rodam dentro da
+    # imagem do SDK, que não tem node. O SDK roda só no passo de compilação.
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: psceng-psp-demo
           path: psp
 
-      - name: make (EBOOT.PBP)
-        working-directory: psp
-        run: make
+      - name: make (EBOOT.PBP) com pspdev/pspdev
+        run: |
+          docker pull pspdev/pspdev:latest
+          docker run --rm -v "$PWD/psp:/src" -w /src pspdev/pspdev:latest make
+          test -f psp/EBOOT.PBP
 
       - uses: actions/upload-artifact@v4
         with:
@@ -113,16 +116,17 @@ jobs:
     needs: host
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    container: ps2dev/ps2dev:latest
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: psceng-ps2-demo
           path: ps2
 
-      - name: make (ELF)
-        working-directory: ps2
-        run: make
+      - name: make (ELF) com ps2dev/ps2dev
+        run: |
+          docker pull ps2dev/ps2dev:latest
+          docker run --rm -v "$PWD/ps2:/src" -w /src ps2dev/ps2dev:latest make
+          test -f ps2/PsEng_Scripts_Demo.elf
 
       - uses: actions/upload-artifact@v4
         with:
