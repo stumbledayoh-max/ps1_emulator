@@ -424,6 +424,11 @@ EE_BIN = {target}.elf
 EE_OBJS = pseng_core.o {plat} game_data.o
 EE_INCS += -I.
 EE_CFLAGS += -O2 -Wall -Wno-unused-parameter
+# gsKit/dmaKit ficam fora do PS2SDK: aponte para a instalação do ps2dev.
+PS2DEV ?= /usr/local/ps2dev
+GSKIT ?= $(PS2DEV)/gsKit
+EE_INCS += -I$(GSKIT)/include -I$(GSKIT)/ee/gs/include -I$(GSKIT)/ee/dma/include -I$(GSKIT)/ee/toolkit/include
+EE_LDFLAGS += -L$(GSKIT)/lib -L$(GSKIT)/ee/gs/lib -L$(GSKIT)/ee/dma/lib
 EE_LIBS = -lgskit -ldmakit -lpad -lc -lm
 # O PS2SDK atual instala Makefile.*_sample; versões antigas usavam Makefile.* sem sufixo.
 ifneq ($(wildcard $(PS2SDK)/samples/Makefile.pref_sample),)
