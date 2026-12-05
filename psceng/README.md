@@ -15,7 +15,8 @@ psceng/
 │   ├── platform/pse_psp.c     Backend PSP (VRAM 8888, sceCtrl)
 │   ├── platform/pse_ps2.c     Backend PS2 (gsKit, libpad)
 │   └── Makefile               Build de teste no PC
-└── examples/demo/project.json Projeto de exemplo (2D + 3D)
+├── examples/platformer/       Exemplo 2D: plataforma com física, sprites e câmera
+└── examples/demo/project.json Exemplo 3D (+ HUD 2D)
 ```
 
 ## Status honesto
@@ -26,8 +27,30 @@ psceng/
 | CLI (`init`, `export`, `run`) | Testado: exporta PSP/PS2/host e rejeita projeto inválido |
 | Backend PSP / PS2 | Escritos contra as APIs públicas, **ainda não compilados**: os SDKs (PSPSDK, PS2SDK) não estão instalados no ambiente de desenvolvimento |
 | Editor web | Sintaxe validada (`node --check`); **não testado em navegador** neste ambiente |
+| Sprites 2D com textura e alfa | Testado no PC (frames conferidos) |
+| Física 2D AABB (gravidade, colisão, pulo) | Testado no PC: o jogador pousa no chão e nas plataformas |
+| Câmera 2D que segue o jogador | Testado no PC |
 | Scripts / Biblioteca de ativos | Ainda não existem (botões mostram aviso) |
-| Texturas / áudio / física | Não implementados nesta versão |
+| Áudio | Não implementado |
+| 3D: modelos, texturas, física | Ainda básico (prioridade depois do 2D) |
+
+## Prioridade atual: 2D
+
+### Sprites e texturas
+- Nó `sprite2d` com `texture` (nome de um asset), `size` (0 = tamanho da textura), `color` (tinta).
+- Assets vivem no projeto: `"assets": {"hero": "assets/hero.png"}` (caminho relativo) ou data URL (o editor grava assim).
+- PNG de 8 bits (gray, RGB, paleta, gray+alfa, RGBA), sem entrelaçamento. Decodificado pelo CLI com a stdlib.
+- Textura é guardada em ARGB 8888 no binário. Para PSP/PS2 isso gasta muita RAM; formatos 16 bits/paleta ficam para depois.
+
+### Física 2D
+- `body2d` com `body: "static"` (plataforma, chão) ou `"dynamic"` (gravidade).
+- Gravidade 1400 px/s², queda máxima 720 px/s, correr 170 px/s, pulo 480 px/s (só no chão).
+- Colisão AABB, resolvida em X e depois em Y. Corpo dinâmico contra corpo dinâmico ainda não colide.
+- Filhos (sprites) seguem o corpo. O pai do corpo precisa ser sem rotação.
+- A física roda só no runtime (`Depurar → Compilar e rodar`). A prévia do editor move os nós mas não simula física.
+
+### Câmera 2D
+- `camera2d` com "Segue jogador" ligado acompanha o primeiro nó controlável.
 
 ## Usando o editor
 
@@ -58,6 +81,9 @@ cd build/ps2 && make            # gera .elf
 
 # testar no PC (gera frames PPM)
 python3 cli/psceng.py run meu_jogo/project.json --frames 180 --out frames
+
+# plataforma 2D de exemplo no PC
+python3 cli/psceng.py run examples/platformer/project.json --frames 180 --out frames
 ```
 
 Resoluções: PSP e host 480×272; PS2 640×448.
@@ -74,5 +100,6 @@ Resoluções: PSP e host 480×272; PS2 640×448.
 ## Próximos passos
 
 1. Instalar PSPSDK e PS2SDK e validar `make` nos dois alvos, depois testar em PPSSPP e PCSX2.
-2. Trocar a cópia de quadro do PS2 por envio de pixels sobre a mesma alocação de VRAM (há um TODO no código).
-3. Texturas, áudio (PSP/PS2) e scripts de jogo.
+2. Tilemap (grade de tiles) e física dinâmica contra dinâmica.
+3. Textura em formato compacto para PSP/PS2, e áudio.
+4. Depois do 2D: 3D (modelos, texturas, física).

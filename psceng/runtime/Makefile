@@ -3,7 +3,7 @@
 #   make run        -> roda e grava frames em build/frames
 CC      ?= gcc
 CFLAGS  ?= -std=c99 -O2 -Wall -Wextra -Wno-unused-parameter
-PROJECT ?= ../examples/demo/project.json
+PROJECT ?= ../examples/platformer/project.json
 BUILD   = build
 SRC     = src/pseng_core.c platform/pse_host.c $(BUILD)/game_data.c
 BIN     = $(BUILD)/pseng_host

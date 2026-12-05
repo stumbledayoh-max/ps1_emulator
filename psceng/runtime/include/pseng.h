@@ -18,8 +18,13 @@ enum {
     PS_T_RECT2D   = 1,  /* retângulo colorido 2D (overlay)               */
     PS_T_CAMERA2D = 2,  /* offset da visão 2D                            */
     PS_T_MESH3D   = 3,  /* malha 3D (cubo / plano), sombreada            */
-    PS_T_CAMERA3D = 4   /* câmera perspectiva 3D                         */
+    PS_T_CAMERA3D = 4,  /* câmera perspectiva 3D                         */
+    PS_T_SPRITE2D = 5,  /* sprite com textura (alfa), 2D                 */
+    PS_T_BODY2D   = 6   /* corpo de física AABB 2D (sem visual próprio)  */
 };
+
+/* Tipo de corpo físico (PS_T_BODY2D) */
+enum { PS_BODY_STATIC = 1, PS_BODY_DYNAMIC = 2 };
 
 /* Formas de malha 3D */
 enum { PS_SHAPE_CUBE = 0, PS_SHAPE_PLANE = 1 };
@@ -41,15 +46,25 @@ typedef struct PsNodeDef {
     const char *name;
     uint8_t     type;         /* PS_T_* */
     uint8_t     shape;        /* PS_SHAPE_* (malhas 3D) */
-    uint8_t     controllable; /* 1 = move com o direcional */
+    uint8_t     controllable; /* 1 = move com o direcional (ou alvo da câmera 2D) */
+    uint8_t     body;         /* PS_BODY_* (PS_T_BODY2D) */
     int16_t     parent;       /* índice do pai, -1 = raiz; pai vem antes do filho */
+    int16_t     tex;          /* índice da textura (PS_T_SPRITE2D), -1 = nenhuma */
     float       pos[3];
     float       rot[3];       /* graus, ordem Rz * Ry * Rx */
     float       scale[3];
-    float       size[2];      /* largura/altura em pixels (RECT2D) */
-    uint32_t    color;        /* 0xAARRGGBB */
+    float       size[2];      /* largura/altura em pixels (RECT2D, SPRITE2D, BODY2D); 0 = tamanho da textura */
+    uint32_t    color;        /* 0xAARRGGBB (cor; tinta no SPRITE2D) */
     float       fov;          /* graus (CAMERA3D) */
 } PsNodeDef;
+
+/* Textura ARGB 8888 (linhas de cima para baixo). Compartilhada pelo projeto. */
+typedef struct PsTexture {
+    const char     *name;
+    int             width;
+    int             height;
+    const uint32_t *pixels;
+} PsTexture;
 
 typedef struct PsSceneDef {
     const char       *name;
@@ -58,10 +73,15 @@ typedef struct PsSceneDef {
     int               node_count;
     const PsNodeDef  *nodes;
     uint32_t          clear_color; /* 0xAARRGGBB */
+    int               texture_count;
+    const PsTexture  *textures;
 } PsSceneDef;
 
 /* Cena principal, gerada em game_data.c pelo exportador. */
 const PsSceneDef *pseng_main_scene(void);
+
+/* Posição mundial (x, y) de um nó pelo nome. Retorna 0 se não existir. */
+int pseng_node_pos(const char *name, float *x, float *y);
 
 /* Executa o loop principal. max_frames < 0 = indefinidamente. */
 void pseng_run(const PsSceneDef *scene, int max_frames);

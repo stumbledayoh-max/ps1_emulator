@@ -22,6 +22,16 @@ static uint32_t *g_color;
 static float    *g_depth;
 static int       g_w, g_h;
 static uint32_t  g_clear;
+static const PsTexture *g_textures;
+static int       g_tex_count;
+static float     g_vel[MAX_NODES][2];   /* velocidade dos corpos dinâmicos */
+static int       g_grounded[MAX_NODES];
+static uint32_t  g_input;
+
+#define GRAVITY   1400.0f
+#define MAX_FALL  720.0f
+#define MOVE_SPD  170.0f
+#define JUMP_VEL  -480.0f
 
 /* ---------- matrizes ---------- */
 
@@ -266,6 +276,185 @@ static void draw_rect2d(int i, float camx, float camy)
     }
 }
 
+
+/* Sprite 2D com textura, alfa e tinta. Mapeia inversamente cada pixel da tela. */
+static void draw_sprite2d(int i, float camx, float camy)
+{
+    const PsNodeDef *n = &g_nodes[i];
+    if (n->tex < 0 || n->tex >= g_tex_count) return;
+    const PsTexture *t = &g_textures[n->tex];
+    if (!t->pixels || t->width <= 0 || t->height <= 0) return;
+    float sw = n->size[0] > 0 ? n->size[0] : (float)t->width;
+    float sh = n->size[1] > 0 ? n->size[1] : (float)t->height;
+    const Mat4 *M = &g_world[i];
+    float a = M->m[0], b = M->m[1], c = M->m[4], d = M->m[5];
+    float tx = M->m[3], ty = M->m[7];
+    float det = a * d - b * c;
+    if (fabsf(det) < 1e-9f) return;
+
+    /* bounding box na tela (cantos locais transformados) */
+    float minx = 1e9f, maxx = -1e9f, miny = 1e9f, maxy = -1e9f;
+    float hw = sw * 0.5f, hh = sh * 0.5f;
+    float cs[4][2] = { {-hw,-hh}, {hw,-hh}, {hw,hh}, {-hw,hh} };
+    for (int k = 0; k < 4; k++) {
+        float X = a * cs[k][0] + b * cs[k][1] + tx - camx + g_w * 0.5f;
+        float Y = c * cs[k][0] + d * cs[k][1] + ty - camy + g_h * 0.5f;
+        if (X < minx) minx = X;
+        if (X > maxx) maxx = X;
+        if (Y < miny) miny = Y;
+        if (Y > maxy) maxy = Y;
+    }
+    int x0 = (int)floorf(minx), x1 = (int)ceilf(maxx);
+    int y0 = (int)floorf(miny), y1 = (int)ceilf(maxy);
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > g_w - 1) x1 = g_w - 1;
+    if (y1 > g_h - 1) y1 = g_h - 1;
+
+    uint32_t tint = n->color;
+    for (int py = y0; py <= y1; py++) {
+        for (int px = x0; px <= x1; px++) {
+            /* posição do pixel no mundo, depois no espaço local do sprite */
+            float wx = px + 0.5f + camx - g_w * 0.5f - tx;
+            float wy = py + 0.5f + camy - g_h * 0.5f - ty;
+            float lx = (d * wx - b * wy) / det;
+            float ly = (-c * wx + a * wy) / det;
+            if (lx < -hw || lx > hw || ly < -hh || ly > hh) continue;
+            int u = (int)((lx + hw) / sw * t->width);
+            int v = (int)((ly + hh) / sh * t->height);
+            if (u >= t->width) u = t->width - 1;
+            if (v >= t->height) v = t->height - 1;
+            if (u < 0) u = 0;
+            if (v < 0) v = 0;
+            uint32_t src = t->pixels[v * t->width + u];
+            uint32_t sa = ((src >> 24) * (tint >> 24)) / 255;
+            if (sa == 0) continue;
+            uint32_t sr = ((src >> 16) & 0xFF) * ((tint >> 16) & 0xFF) / 255;
+            uint32_t sg = ((src >> 8) & 0xFF) * ((tint >> 8) & 0xFF) / 255;
+            uint32_t sb = (src & 0xFF) * (tint & 0xFF) / 255;
+            int idx = py * g_w + px;
+            uint32_t dst = g_color[idx];
+            uint32_t dr = (dst >> 16) & 0xFF, dg = (dst >> 8) & 0xFF, db = dst & 0xFF;
+            uint32_t r = (sr * sa + dr * (255 - sa)) / 255;
+            uint32_t g = (sg * sa + dg * (255 - sa)) / 255;
+            uint32_t bb = (sb * sa + db * (255 - sa)) / 255;
+            g_color[idx] = 0xFF000000u | (r << 16) | (g << 8) | bb;
+        }
+    }
+}
+
+/* ---------- física 2D (AABB) ---------- */
+
+static int aabb_overlap(float ax, float ay, float ahw, float ahh, float bx, float by, float bhw, float bhh)
+{
+    return fabsf(ax - bx) < ahw + bhw - 1e-3f && fabsf(ay - by) < ahh + bhh - 1e-3f;
+}
+
+/* Meia-largura/altura de um corpo em pixels (inclui escala herdada). */
+static void body_half(int i, float *hw, float *hh)
+{
+    const Mat4 *M = &g_world[i];
+    float sx = sqrtf(M->m[0] * M->m[0] + M->m[4] * M->m[4]);
+    float sy = sqrtf(M->m[1] * M->m[1] + M->m[5] * M->m[5]);
+    *hw = g_nodes[i].size[0] * sx * 0.5f;
+    *hh = g_nodes[i].size[1] * sy * 0.5f;
+}
+
+static void physics_step(float dt)
+{
+    /* coleta estáticos (posição e meia-dimensão atuais) */
+    static float st_x[MAX_NODES], st_y[MAX_NODES], st_hw[MAX_NODES], st_hh[MAX_NODES];
+    int ns = 0;
+    for (int i = 0; i < g_count && ns < MAX_NODES; i++) {
+        if (g_nodes[i].type == PS_T_BODY2D && g_nodes[i].body == PS_BODY_STATIC) {
+            st_x[ns] = g_world[i].m[3];
+            st_y[ns] = g_world[i].m[7];
+            body_half(i, &st_hw[ns], &st_hh[ns]);
+            ns++;
+        }
+    }
+
+    for (int i = 0; i < g_count; i++) {
+        const PsNodeDef *n = &g_nodes[i];
+        if (n->type != PS_T_BODY2D || n->body != PS_BODY_DYNAMIC) continue;
+
+        float x = g_world[i].m[3], y = g_world[i].m[7];
+        float hw, hh;
+        body_half(i, &hw, &hh);
+        float vx = g_vel[i][0], vy = g_vel[i][1];
+
+        if (n->controllable) {
+            float dir = 0;
+            if (g_input & PSE_BTN_LEFT)  dir -= 1;
+            if (g_input & PSE_BTN_RIGHT) dir += 1;
+            vx = dir * MOVE_SPD;
+            if ((g_input & PSE_BTN_CROSS) && g_grounded[i]) vy = JUMP_VEL;
+        } else {
+            vx = 0;
+        }
+        vy += GRAVITY * dt;
+        if (vy > MAX_FALL) vy = MAX_FALL;
+
+        /* eixo X */
+        x += vx * dt;
+        for (int k = 0; k < ns; k++) {
+            if (!aabb_overlap(x, y, hw, hh, st_x[k], st_y[k], st_hw[k], st_hh[k])) continue;
+            if (vx > 0)      x = st_x[k] - st_hw[k] - hw;
+            else if (vx < 0) x = st_x[k] + st_hw[k] + hw;
+            vx = 0;
+        }
+
+        /* eixo Y */
+        y += vy * dt;
+        g_grounded[i] = 0;
+        for (int k = 0; k < ns; k++) {
+            if (!aabb_overlap(x, y, hw, hh, st_x[k], st_y[k], st_hw[k], st_hh[k])) continue;
+            if (vy >= 0) { y = st_y[k] - st_hh[k] - hh; g_grounded[i] = 1; }
+            else         { y = st_y[k] + st_hh[k] + hh; }
+            vy = 0;
+        }
+        /* chão encostado (tolerância de 1 px) */
+        if (!g_grounded[i] && vy >= 0) {
+            for (int k = 0; k < ns; k++) {
+                if (fabsf((y + hh) - (st_y[k] - st_hh[k])) < 1.0f &&
+                    fabsf(x - st_x[k]) < hw + st_hw[k] - 1e-3f) { g_grounded[i] = 1; break; }
+            }
+        }
+
+        g_vel[i][0] = vx;
+        g_vel[i][1] = vy;
+        /* grava posição local (pai sem rotação/escala assumido) */
+        int p = n->parent;
+        float px = (p >= 0 && p < g_count) ? g_world[p].m[3] : 0.0f;
+        float py = (p >= 0 && p < g_count) ? g_world[p].m[7] : 0.0f;
+        g_nodes[i].pos[0] = x - px;
+        g_nodes[i].pos[1] = y - py;
+    }
+}
+
+/* Alvo da câmera 2D: primeiro nó controlável visual ou de corpo. */
+static int follow_target(void)
+{
+    for (int i = 0; i < g_count; i++)
+        if (g_nodes[i].controllable &&
+            (g_nodes[i].type == PS_T_SPRITE2D || g_nodes[i].type == PS_T_RECT2D || g_nodes[i].type == PS_T_BODY2D))
+            return i;
+    return -1;
+}
+
+int pseng_node_pos(const char *name, float *x, float *y)
+{
+    if (!name) return 0;
+    for (int i = 0; i < g_count; i++) {
+        if (g_nodes[i].name && strcmp(g_nodes[i].name, name) == 0) {
+            if (x) *x = g_world[i].m[3];
+            if (y) *y = g_world[i].m[7];
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* ---------- atualização ---------- */
 
 static void compute_worlds(void)
@@ -288,6 +477,7 @@ static void update_input(uint32_t btn)
     if (dx == 0 && dy == 0) return;
     for (int i = 0; i < g_count; i++) {
         if (!g_nodes[i].controllable) continue;
+        if (g_nodes[i].type == PS_T_BODY2D) continue; /* física cuida */
         if (g_nodes[i].type == PS_T_MESH3D) {
             /* 3D: movimento no plano XZ */
             g_nodes[i].pos[0] += dx * 3.0f * FIXED_DT;
@@ -310,6 +500,10 @@ void pseng_run(const PsSceneDef *scene, int max_frames)
     g_w = scene->width;
     g_h = scene->height;
     g_clear = scene->clear_color;
+    g_textures = scene->textures;
+    g_tex_count = scene->texture_count;
+    memset(g_vel, 0, sizeof g_vel);
+    memset(g_grounded, 0, sizeof g_grounded);
     g_color = malloc(sizeof(uint32_t) * g_w * g_h);
     g_depth = malloc(sizeof(float) * g_w * g_h);
     if (!g_color || !g_depth) return;
@@ -317,7 +511,10 @@ void pseng_run(const PsSceneDef *scene, int max_frames)
     pse_platform_init(g_w, g_h);
 
     for (int frame = 0; (max_frames < 0 || frame < max_frames) && pse_platform_running(); frame++) {
-        update_input(pse_platform_poll());
+        g_input = pse_platform_poll();
+        update_input(g_input);
+        compute_worlds();
+        physics_step(FIXED_DT);
         compute_worlds();
 
         for (int i = 0; i < g_w * g_h; i++) { g_color[i] = g_clear; g_depth[i] = 1e30f; }
@@ -340,8 +537,14 @@ void pseng_run(const PsSceneDef *scene, int max_frames)
 
         float camx = 0, camy = 0;
         if (cam2 >= 0) { camx = g_world[cam2].m[3]; camy = g_world[cam2].m[7]; }
-        for (int i = 0; i < g_count; i++)
+        if (cam2 >= 0 && g_nodes[cam2].controllable) {
+            int tgt = follow_target();
+            if (tgt >= 0) { camx = g_world[tgt].m[3]; camy = g_world[tgt].m[7]; }
+        }
+        for (int i = 0; i < g_count; i++) {
             if (g_nodes[i].type == PS_T_RECT2D) draw_rect2d(i, camx, camy);
+            else if (g_nodes[i].type == PS_T_SPRITE2D) draw_sprite2d(i, camx, camy);
+        }
 
         pse_platform_present(g_color, g_w, g_h);
     }

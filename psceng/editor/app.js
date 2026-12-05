@@ -9,7 +9,28 @@ const NODE_TYPES = {
   camera2d:  { label: "Camera2D", dim: "2d" },
   mesh3d:    { label: "Malha 3D", dim: "3d" },
   camera3d:  { label: "Camera3D", dim: "3d" },
+  sprite2d:  { label: "Sprite2D (textura)", dim: "2d" },
+  body2d:    { label: "Corpo 2D (física)", dim: "2d" },
 };
+const imgCache = {};   // nome do asset -> HTMLImageElement
+function getImg(name) {
+  const ref = project.assets && project.assets[name];
+  if (!ref) return null;
+  if (!imgCache[name] || imgCache[name].src !== ref) {
+    const im = new Image(); im.src = ref; im.onload = () => draw2 && mode === "2d" && draw2();
+    imgCache[name] = im;
+  }
+  return imgCache[name];
+}
+/* tamanho efetivo do nó 2D (0 = tamanho da textura) */
+function nodeSize(n) {
+  let w = n.size?.[0] || 0, h = n.size?.[1] || 0;
+  if (n.type === "sprite2d" && (!w || !h)) {
+    const im = n.texture && getImg(n.texture);
+    if (im && im.naturalWidth) { w = w || im.naturalWidth; h = h || im.naturalHeight; }
+  }
+  return [w, h];
+}
 const STORE_KEY = "psceng.project.v1";
 const $ = (s) => document.querySelector(s);
 const out = (msg, cls = "") => {
@@ -22,6 +43,7 @@ const out = (msg, cls = "") => {
 function defaultProject() {
   return {
     format: "psceng-project", version: 1, name: "Novo Projeto", mainScene: "main",
+    assets: {},
     scenes: { main: { clearColor: "#202030", nodes: [
       { id: "cam", name: "Camera3D", type: "camera3d", parent: null, pos: [0, 2, 5], rot: [-15, 0, 0], scale: [1, 1, 1], fov: 60 },
     ] } },
@@ -95,7 +117,7 @@ function renderTree() {
   walk(null, 0);
   $("#scene-name").textContent = "· " + sceneName;
 }
-const icon = (t) => ({ node: "◦", rect2d: "▭", camera2d: "◎", mesh3d: "▣", camera3d: "◉" }[t] || "•");
+const icon = (t) => ({ node: "◦", rect2d: "▭", camera2d: "◎", mesh3d: "▣", camera3d: "◉", sprite2d: "🖼", body2d: "⬚" }[t] || "•");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function renderFS() {
@@ -133,12 +155,29 @@ function renderInspector() {
     h += field("Tamanho", vec2("size"));
     h += field("Cor", `<input type="color" data-k="color" value="${n.color || "#ffffff"}">`);
   }
+  if (n.type === "sprite2d") {
+    const names = Object.keys(project.assets || {});
+    const opts = names.length ? names.map((k) => `<option value="${esc(k)}" ${k === n.texture ? "selected" : ""}>${esc(k)}</option>`).join("") : `<option value="">(importe uma textura)</option>`;
+    h += `<div class="section">Sprite2D</div>`;
+    h += field("Textura", `<select data-k="texture">${opts}</select>`);
+    h += field("Tamanho", vec2("size") + `<div style="color:var(--dim);font-size:11px">0 = tamanho da textura</div>`);
+    h += field("Tinta", `<input type="color" data-k="color" value="${n.color || "#ffffff"}">`);
+    h += field("Controlável", `<input type="checkbox" data-k="controllable" ${n.controllable ? "checked" : ""}>`);
+  }
+  if (n.type === "body2d") {
+    h += `<div class="section">Corpo 2D (física AABB)</div>`;
+    h += field("Tipo", `<select data-k="body"><option value="static" ${n.body !== "dynamic" ? "selected" : ""}>Estático (plataforma)</option><option value="dynamic" ${n.body === "dynamic" ? "selected" : ""}>Dinâmico (gravidade)</option></select>`);
+    h += field("Tamanho", vec2("size"));
+    h += field("Controlável", `<input type="checkbox" data-k="controllable" ${n.controllable ? "checked" : ""}>`);
+    h += `<div style="color:var(--dim);font-size:11px">Filhos Sprite2D seguem o corpo. Pai do corpo: sem rotação.</div>`;
+  }
   if (n.type === "mesh3d") {
     h += `<div class="section">Malha 3D</div>`;
     h += field("Forma", `<select data-k="shape"><option value="cube" ${n.shape !== "plane" ? "selected" : ""}>Cubo</option><option value="plane" ${n.shape === "plane" ? "selected" : ""}>Plano</option></select>`);
     h += field("Cor", `<input type="color" data-k="color" value="${n.color || "#ffffff"}">`);
   }
   if (n.type === "camera3d") h += `<div class="section">Câmera 3D</div>` + field("FOV°", num("fov", n.fov || 60, null, 1));
+  if (n.type === "camera2d") h += `<div class="section">Câmera 2D</div>` + field("Segue jogador", `<input type="checkbox" data-k="controllable" ${n.controllable ? "checked" : ""}>`);
   if (n.type === "mesh3d" || n.type === "rect2d") h += field("Controlável", `<input type="checkbox" data-k="controllable" ${n.controllable ? "checked" : ""}>`);
   h += `<div class="section">Cena</div>`;
   h += field("Cor fundo", `<input type="color" data-k="__clear" value="${scene().clearColor || "#202030"}">`);
@@ -157,7 +196,7 @@ function onEdit(el) {
   if (k === "name") n.name = el.value.trim() || n.name;
   else if (k === "type") n.type = el.value;
   else if (k === "parent") { n.parent = el.value || null; }
-  else if (k === "shape" || k === "color") n[k] = el.value;
+  else if (k === "shape" || k === "color" || k === "texture" || k === "body") n[k] = el.value;
   else if (k === "controllable") n.controllable = el.checked;
   else if (k === "fov") n.fov = +el.value || 60;
   else {
@@ -178,6 +217,8 @@ function addNode() {
   if (t === "rect2d") Object.assign(base, { size: [64, 32], color: "#4a90e2" });
   if (t === "mesh3d") Object.assign(base, { shape: "cube", color: "#c08040" });
   if (t === "camera3d") base.fov = 60;
+  if (t === "sprite2d") Object.assign(base, { size: [0, 0], color: "#ffffff", texture: Object.keys(project.assets || {})[0] || "" });
+  if (t === "body2d") Object.assign(base, { body: "static", size: [64, 16], controllable: false });
   if (t === "mesh3d" || t === "rect2d") base.controllable = false;
   nodes().push(base); selId = id; changed();
   out(`Nó "${base.name}" (${t}) adicionado.`, "ok");
@@ -205,6 +246,18 @@ function exportProject() {
   a.href = URL.createObjectURL(blob); a.download = (project.name || "project").replace(/\s+/g, "_") + ".json";
   a.click(); out("Projeto exportado. Gere o build com: python3 psceng/cli/psceng.py export <arquivo>.json --target psp|ps2 -o build", "ok");
 }
+function importTexture(file) {
+  if (file.size > 400 * 1024) out(`textura ${file.name} tem ${Math.round(file.size/1024)} KB — considere reduzir o PNG`, "err");
+  const r = new FileReader();
+  r.onload = () => {
+    const name = file.name.replace(/\.png$/i, "").replace(/[^A-Za-z0-9_]/g, "_").replace(/^(\d)/, "_$1") || "tex";
+    project.assets = project.assets || {};
+    project.assets[name] = r.result;
+    delete imgCache[name];
+    changed(); out(`Textura "${name}" importada (${file.name}).`, "ok");
+  };
+  r.readAsDataURL(file);
+}
 function importProject(file) {
   const r = new FileReader();
   r.onload = () => {
@@ -220,7 +273,7 @@ function importProject(file) {
 
 const MENUS = {
   cena: [["Nova cena", newScene], ["Excluir nó selecionado", deleteNode], ["Duplicar nó", duplicateNode]],
-  projeto: [["Configurações: nome do projeto", renameProject], ["Exportar projeto (.json)", exportProject], ["Importar projeto (.json)", () => $("#file-in").click()], ["Alvo: PSP (480×272)", () => out("Alvo PSP: use --target psp no CLI.")], ["Alvo: PS2 (640×448)", () => out("Alvo PS2: use --target ps2 no CLI.")]],
+  projeto: [["Configurações: nome do projeto", renameProject], ["Exportar projeto (.json)", exportProject], ["Importar projeto (.json)", () => $("#file-in").click()], ["Importar textura (PNG)", () => $("#img-in").click()], ["Alvo: PSP (480×272)", () => out("Alvo PSP: use --target psp no CLI.")], ["Alvo: PS2 (640×448)", () => out("Alvo PS2: use --target ps2 no CLI.")]],
   depurar: [["Executar prévia", play], ["Parar prévia", stop], ["Compilar e rodar no PC (CLI: psceng run)", () => out("Use: python3 psceng/cli/psceng.py run <projeto>.json", "ok")]],
   editor: [["Restaurar projeto de exemplo", () => { project = defaultProject(); sceneName = "main"; selId = null; changed(); out("Projeto de exemplo restaurado."); }], ["Limpar saída", () => ($("#output").textContent = "")]],
   ajuda: [["Atalhos: arraste (2D: pan com botão direito; 3D: girar com esquerdo)", () => {}], ["Sobre PsEng", () => out("PsEng — engine para PSP e PS2 (protótipo).")]],
@@ -261,6 +314,24 @@ function draw2() {
   for (let y = -2000; y <= 2000; y += 40) { c2.beginPath(); c2.moveTo(0, oy + y * s); c2.lineTo(W, oy + y * s); c2.stroke(); }
   c2.strokeStyle = "#ffffff55"; c2.strokeRect(ox - 240 * s, oy - 136 * s, 480 * s, 272 * s);
   for (const n of nodes()) {
+    if (n.type === "body2d") {
+      const w = worldOf(n), [bw, bh] = nodeSize(n);
+      c2.save(); c2.setLineDash([4, 3]); c2.strokeStyle = n.body === "dynamic" ? "#ffb347" : "#7dff9a";
+      c2.strokeRect(ox + (w.p[0] - bw / 2) * s, oy + (w.p[1] - bh / 2) * s, bw * s, bh * s);
+      c2.restore();
+      if (n.id === selId) { c2.strokeStyle = "#ffd24a"; c2.strokeRect(ox + (w.p[0] - bw / 2) * s, oy + (w.p[1] - bh / 2) * s, bw * s, bh * s); }
+      continue;
+    }
+    if (n.type === "sprite2d") {
+      const w = worldOf(n), [sw, sh] = nodeSize(n), im = n.texture && getImg(n.texture);
+      const X = ox + w.p[0] * s, Y = oy + w.p[1] * s, ang = Math.atan2(w.R[3], w.R[0]);
+      c2.save(); c2.translate(X, Y); c2.rotate(ang);
+      if (im && im.complete && im.naturalWidth) c2.drawImage(im, -sw * s / 2, -sh * s / 2, sw * s, sh * s);
+      else { c2.fillStyle = "#ff00ff88"; c2.fillRect(-sw * s / 2, -sh * s / 2, sw * s, sh * s); }
+      c2.restore();
+      if (n.id === selId) { c2.strokeStyle = "#ffd24a"; c2.lineWidth = 2; c2.strokeRect(X - sw * s / 2, Y - sh * s / 2, sw * s, sh * s); c2.lineWidth = 1; }
+      continue;
+    }
     if (n.type !== "rect2d") continue;
     const w = worldOf(n), hw = (n.size?.[0] || 0) / 2, hh = (n.size?.[1] || 0) / 2;
     const corners = [[-hw,-hh,0],[hw,-hh,0],[hw,hh,0],[-hw,hh,0]].map((c) => apply(w, c));
@@ -352,7 +423,7 @@ function avgZ(q) { return q.reduce((s, p) => s + proj3(p)?.z || 0, 0) / q.length
 let rafId = 0, last = 0;
 function play() {
   if (playing) return;
-  playing = true; $("#btn-play").classList.add("active"); out("Prévia iniciada (setas/WASD move nós controláveis).", "ok");
+  playing = true; $("#btn-play").classList.add("active"); out("Prévia iniciada (setas/WASD move nós controláveis). A física só roda no PsEng real: use Depurar → Compilar e rodar.", "ok");
   const step = (t) => {
     if (!playing) return;
     const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
@@ -362,7 +433,7 @@ function play() {
     if (keys.has("ArrowUp") || keys.has("w")) dy -= 1;
     if (keys.has("ArrowDown") || keys.has("s")) dy += 1;
     if (dx || dy) for (const n of nodes()) {
-      if (!n.controllable) continue;
+      if (!n.controllable || n.type === "body2d") continue;
       if (n.type === "mesh3d") { n.pos[0] += dx * 3 * dt; n.pos[2] += dy * 3 * dt; }
       else { n.pos[0] += dx * 120 * dt; n.pos[1] += dy * 120 * dt; }
     }
@@ -399,8 +470,8 @@ cv2.addEventListener("mousedown", (e) => {
   const wx = (mx - cv2.width / 2) / s + view2.x, wy = (my - cv2.height / 2) / s + view2.y;
   let hit = null;
   for (const n of nodes()) {
-    if (n.type !== "rect2d") continue;
-    const w = worldOf(n), hw = (n.size?.[0] || 0) / 2, hh = (n.size?.[1] || 0) / 2;
+    if (n.type !== "rect2d" && n.type !== "sprite2d" && n.type !== "body2d") continue;
+    const w = worldOf(n), [bw, bh] = nodeSize(n), hw = bw / 2, hh = bh / 2;
     const lx = wx - w.p[0], ly = wy - w.p[1];
     if (Math.abs(lx) <= hw && Math.abs(ly) <= hh) hit = n;
   }
@@ -440,6 +511,7 @@ $("#btn-stop").onclick = stop;
 $("#btn-add").onclick = addNode;
 $("#btn-del").onclick = deleteNode;
 $("#file-in").onchange = (e) => e.target.files[0] && importProject(e.target.files[0]);
+$("#img-in").onchange = (e) => { if (e.target.files[0]) importTexture(e.target.files[0]); e.target.value = ""; };
 const addSel = $("#add-type");
 for (const [k, v] of Object.entries(NODE_TYPES)) addSel.insertAdjacentHTML("beforeend", `<option value="${k}">${v.label}</option>`);
 window.addEventListener("resize", () => { resize(); renderAll(false); });

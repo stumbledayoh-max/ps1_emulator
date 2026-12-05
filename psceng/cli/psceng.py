@@ -14,7 +14,8 @@ Formato do projeto (psceng-project, version 1):
     "scenes": { "main": { "nodes": [ {id, name, type, parent, pos, rot, scale,
                                        shape, size, color, alpha, fov, controllable} ] } }
   }
-Tipos de nó: node | rect2d | camera2d | mesh3d | camera3d
+Tipos de nó: node | rect2d | camera2d | mesh3d | camera3d | sprite2d | body2d
+Assets: "assets": {nome: "data:image/png;base64,..." | "caminho/relativo.png"}
 """
 import argparse
 import json
@@ -24,6 +25,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import base64
+
+from pngdec import decode_png, PngError
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RUNTIME = os.path.normpath(os.path.join(HERE, "..", "runtime"))
@@ -34,7 +38,10 @@ TYPE_MAP = {
     "camera2d": "PS_T_CAMERA2D",
     "mesh3d": "PS_T_MESH3D",
     "camera3d": "PS_T_CAMERA3D",
+    "sprite2d": "PS_T_SPRITE2D",
+    "body2d": "PS_T_BODY2D",
 }
+BODY_MAP = {"static": "PS_BODY_STATIC", "dynamic": "PS_BODY_DYNAMIC"}
 SHAPE_MAP = {"cube": "PS_SHAPE_CUBE", "plane": "PS_SHAPE_PLANE"}
 TARGETS = {
     # alvo: (largura, altura, plataforma .c, copia do núcleo)
@@ -108,25 +115,33 @@ def order_nodes(nodes, scene_name):
     return out, index
 
 
-def emit_scene(name, scene, width, height):
+def emit_scene(name, scene, width, height, tex_index):
     nodes, index = order_nodes(scene.get("nodes", []), name)
     ident_name = ident(name)
     lines = [f"static const PsNodeDef ps_nodes_{ident_name}[] = {{"]
     if not nodes:
-        lines.append('  { .name = "", .type = PS_T_NODE, .parent = -1, .scale = {1.0f, 1.0f, 1.0f} },')
+        lines.append('  { .name = "", .type = PS_T_NODE, .parent = -1, .tex = -1, .scale = {1.0f, 1.0f, 1.0f} },')
     for n in nodes:
         t = n.get("type", "node")
         if t not in TYPE_MAP:
             raise PsEngError(f"cena '{name}': tipo de nó desconhecido '{t}'")
         shape = SHAPE_MAP.get(n.get("shape", "cube"), "PS_SHAPE_CUBE")
         parent = index[n["parent"]] if n.get("parent") not in (None, "") else -1
+        tex = -1
+        if t == "sprite2d":
+            tname = n.get("texture")
+            if tname not in tex_index:
+                raise PsEngError(f"nó '{n.get('name')}': textura '{tname}' não existe em assets")
+            tex = tex_index[tname]
+        body = BODY_MAP.get(n.get("body", "static"), "PS_BODY_STATIC") if t == "body2d" else "0"
         lines.append(
-            "  { .name = %s, .type = %s, .shape = %s, .controllable = %d, .parent = %d,\n"
+            "  { .name = %s, .type = %s, .shape = %s, .controllable = %d, .body = %s,\n"
+            "    .parent = %d, .tex = %d,\n"
             "    .pos = %s, .rot = %s, .scale = %s,\n"
             "    .size = %s, .color = %s, .fov = %s },"
             % (
                 cstr(n.get("name", "Node")), TYPE_MAP[t], shape,
-                1 if n.get("controllable") else 0, parent,
+                1 if n.get("controllable") else 0, body, parent, tex,
                 vec(n.get("pos", []), 3, [0, 0, 0]),
                 vec(n.get("rot", []), 3, [0, 0, 0]),
                 vec(n.get("scale", []), 3, [1, 1, 1]),
@@ -139,26 +154,68 @@ def emit_scene(name, scene, width, height):
     count = 0 if not nodes else len(nodes)
     bg = scene.get("clearColor", "#202030")
     lines.append(
-        "static const PsSceneDef ps_scene_%s = { %s, %d, %d, %d, ps_nodes_%s, %s };"
-        % (ident_name, cstr(name), width, height, count, ident_name, color_hex(bg))
+        "static const PsSceneDef ps_scene_%s = { .name = %s, .width = %d, .height = %d,\n"
+        "    .node_count = %d, .nodes = ps_nodes_%s, .clear_color = %s,\n"
+        "    .texture_count = %d, .textures = ps_textures };"
+        % (ident_name, cstr(name), width, height, count, ident_name, color_hex(bg), len(tex_index))
     )
     return "\n".join(lines) + "\n"
 
 
-def generate_game_data(project, width, height):
+def load_asset(name, ref, base_dir):
+    """Carrega um asset (data URL ou arquivo) como (largura, altura, ARGB uint32[])."""
+    try:
+        if ref.startswith("data:"):
+            head, _, b64 = ref.partition(",")
+            data = base64.b64decode(b64)
+        else:
+            path = os.path.join(base_dir or ".", ref)
+            with open(path, "rb") as fh:
+                data = fh.read()
+        w, h, rgba = decode_png(data)
+    except (PngError, OSError, ValueError) as e:
+        raise PsEngError(f"asset '{name}': {e}")
+    argb = []
+    for i in range(0, len(rgba), 4):
+        r, g, b, a = rgba[i], rgba[i+1], rgba[i+2], rgba[i+3]
+        argb.append((a << 24) | (r << 16) | (g << 8) | b)
+    return w, h, argb
+
+
+def emit_textures(assets, base_dir):
+    """Gera arrays de pixels e a tabela ps_textures. Retorna (código, índice por nome)."""
+    lines, names, index = [], [], {}
+    for k, (name, ref) in enumerate(assets.items()):
+        w, h, argb = load_asset(name, ref, base_dir)
+        ident_name = ident(name)
+        body = ",".join(f"0x{c:08X}u" for c in argb)
+        lines.append(f"static const uint32_t ps_tex_{ident_name}[{len(argb)}] = {{{body}}};")
+        names.append(f"  {{ .name = {cstr(name)}, .width = {w}, .height = {h}, .pixels = ps_tex_{ident_name} }},")
+        index[name] = k
+    if not assets:
+        names.append("  { .name = \"\", .width = 0, .height = 0, .pixels = 0 },")
+    lines.append("static const PsTexture ps_textures[] = {")
+    lines += names
+    lines.append("};")
+    return "\n".join(lines) + "\n", index
+
+
+def generate_game_data(project, width, height, base_dir=None):
     scenes = project.get("scenes", {})
     if not scenes:
         raise PsEngError("o projeto não tem cenas")
     main = project.get("mainScene")
     if main not in scenes:
         raise PsEngError(f"cena principal '{main}' não existe")
+    tex_code, tex_index = emit_textures(project.get("assets", {}), base_dir)
     parts = [
         "/* Gerado pelo PsEng (psceng export). Não edite à mão. */",
         '#include "pseng.h"',
         "",
+        tex_code,
     ]
     for name, scene in scenes.items():
-        parts.append(emit_scene(name, scene, width, height))
+        parts.append(emit_scene(name, scene, width, height, tex_index))
     parts.append("const PsSceneDef *pseng_main_scene(void)")
     parts.append("{ return &ps_scene_%s; }" % ident(main))
     return "\n".join(parts) + "\n"
@@ -205,7 +262,7 @@ def export(project_path, target, out_dir):
     if project.get("format") != "psceng-project":
         raise PsEngError("arquivo não é um projeto PsEng (format != psceng-project)")
     width, height, _ = TARGETS[target]
-    data = generate_game_data(project, width, height)
+    data = generate_game_data(project, width, height, os.path.dirname(os.path.abspath(project_path)))
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "game_data.c"), "w", encoding="utf-8") as fh:
         fh.write(data)

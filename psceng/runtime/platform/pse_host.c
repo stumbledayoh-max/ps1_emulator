@@ -1,6 +1,7 @@
 /*
  * PsEng — plataforma HOST (PC). Usada para testes e prévia offline.
- * Entrada: script fixo (anda para a direita e depois para baixo).
+ * Entrada: script fixo: direita (0-59), direita+pulo (60-64), direita (65-89),
+ * baixo (90-149), depois parado. Imprime a posição do "Player" a cada 30 frames.
  * Saída: frames PPM em $PSENG_OUT (padrão "frames"), a cada $PSENG_CAPTURE frames.
  */
 #include "pseng.h"
@@ -22,7 +23,8 @@ void pse_platform_init(int width, int height)
 
 uint32_t pse_platform_poll(void)
 {
-    /* 0..89: direita; 90..149: baixo; depois parado */
+    if (g_frame < 60)  return PSE_BTN_RIGHT;
+    if (g_frame < 65)  return PSE_BTN_RIGHT | PSE_BTN_CROSS;
     if (g_frame < 90)  return PSE_BTN_RIGHT;
     if (g_frame < 150) return PSE_BTN_DOWN;
     return 0;
@@ -32,6 +34,11 @@ int pse_platform_running(void) { return 1; }
 
 void pse_platform_present(const uint32_t *argb, int width, int height)
 {
+    if (g_frame % 30 == 0) {
+        float x, y;
+        if (pseng_node_pos("Player", &x, &y))
+            printf("frame %d player x=%.1f y=%.1f\n", g_frame, x, y);
+    }
     if (g_frame % g_capture == 0) {
         char path[512];
         snprintf(path, sizeof path, "%s/frame_%04d.ppm", g_out, g_frame);
