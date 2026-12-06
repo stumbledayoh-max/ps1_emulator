@@ -1,0 +1,17 @@
+# Godot
+godot/.godot/
+godot/*.translation
+*.import
+# Builds / exports
+web-export/
+build/
+*.apk
+*.exe
+*.pck
+*.zip
+# OS / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/

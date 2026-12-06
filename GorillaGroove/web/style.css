@@ -1,0 +1,99 @@
+/* Gorilla Groove — estilo do menu e do jogo. Desenvolvedor: FillDrez */
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #04101c; color: #fff; }
+.hidden { display: none !important; }
+button { cursor: pointer; font-family: inherit; }
+input, select { font-family: inherit; }
+
+/* ---------- MENU ---------- */
+.screen { position: fixed; inset: 0; }
+#menu { overflow-y: auto; display: flex; justify-content: center; align-items: flex-start; padding: 24px 12px 40px; }
+.jungle-bg { position: fixed; inset: 0; z-index: -1;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 0%, rgba(46,160,90,.35), transparent 60%),
+    radial-gradient(ellipse 70% 45% at 85% 15%, rgba(30,90,160,.30), transparent 60%),
+    linear-gradient(180deg, #081828 0%, #0a2e1c 55%, #04140c 100%);
+}
+.jungle-bg::after { content: "🌴🌿🦍🌿🌴"; position: fixed; bottom: 6px; left: 0; right: 0; text-align: center; font-size: 28px; opacity: .35; letter-spacing: 18px; }
+.menu-card { width: min(480px, 100%); text-align: center; animation: pop .45s cubic-bezier(.2,1.4,.4,1); }
+@keyframes pop { from { transform: scale(.92) translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+.logo { width: 110px; height: 110px; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,.5); border: 3px solid rgba(255,255,255,.25); }
+.title { font-size: clamp(42px, 9vw, 64px); font-weight: 900; letter-spacing: 2px; line-height: .95; margin: 12px 0 4px;
+  background: linear-gradient(180deg, #fff 30%, #b8ffd0 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: 0 4px 0 rgba(0,0,0,.25); }
+.tagline { color: #a8d8b8; font-size: 16px; margin-bottom: 16px; }
+
+.profile-card { background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.14); border-radius: 20px; padding: 16px; margin-bottom: 14px; text-align: left; backdrop-filter: blur(6px); }
+.preview-row { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+.gorilla-preview { width: 84px; height: 84px; border-radius: 50%; background: #16161a; display: flex; align-items: center; justify-content: center; font-size: 44px; border: 3px solid rgba(255,255,255,.3); flex-shrink: 0; transition: background .2s; }
+.preview-name { font-size: 24px; font-weight: 800; }
+.player-id { color: #8fd0e8; font-size: 14px; font-weight: 600; margin: 2px 0 6px; }
+.id-actions { display: flex; gap: 6px; }
+.field-label { display: block; font-size: 13px; font-weight: 700; color: #cfe8d8; margin: 10px 0 5px; text-transform: uppercase; letter-spacing: .5px; }
+.name-row { display: flex; gap: 8px; }
+.name-row input { flex: 1; }
+input[type="text"], select { background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.25); border-radius: 10px; color: #fff; padding: 10px 12px; font-size: 16px; outline: none; width: 100%; }
+input[type="text"]:focus, select:focus { border-color: #6fe39a; background: rgba(255,255,255,.16); }
+select option { color: #111; }
+.mini-btn { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); color: #fff; border-radius: 10px; padding: 9px 12px; font-size: 14px; font-weight: 600; transition: transform .1s, background .15s; }
+.mini-btn:hover { background: rgba(255,255,255,.24); }
+.mini-btn:active { transform: scale(.95); }
+.mini-btn.primary { background: #2ea85c; border-color: #2ea85c; }
+.mini-btn.primary:hover { background: #35c46a; }
+.color-grid { display: flex; gap: 8px; flex-wrap: wrap; }
+.color-dot { width: 44px; height: 44px; border-radius: 50%; border: 3px solid rgba(255,255,255,.35); transition: transform .12s, border-color .12s; }
+.color-dot:hover { transform: scale(1.15); }
+.color-dot.selected { border-color: #fff; transform: scale(1.18); box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
+.locked-note { margin-top: 10px; font-size: 13px; color: #9aa5a0; background: rgba(255,255,255,.06); border-radius: 8px; padding: 7px 10px; }
+
+.big-btn { display: block; width: 100%; border: none; border-radius: 16px; padding: 16px; font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 10px; transition: transform .12s, filter .15s; box-shadow: 0 6px 0 rgba(0,0,0,.35); }
+.big-btn:hover { filter: brightness(1.12); transform: translateY(-2px); }
+.big-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.big-btn small { font-size: 13px; font-weight: 600; opacity: .85; }
+.big-btn.purple { background: linear-gradient(180deg, #a03ee0, #7a1fb8); }
+.big-btn.green { background: linear-gradient(180deg, #35c46a, #1f8a44); }
+.big-btn.blue { background: linear-gradient(180deg, #3a7bd5, #1f4f9a); }
+
+.online-panel { background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.16); border-radius: 16px; padding: 14px; margin: 4px 0 12px; text-align: left; animation: pop .3s; }
+.online-panel h3 { font-size: 17px; margin-bottom: 10px; }
+.slots-hint { font-size: 12px; color: #9fd8ff; font-weight: 600; }
+.room-row { display: flex; gap: 8px; margin-bottom: 10px; }
+.room-row input { flex: 1; }
+.room-list { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; }
+.room-item { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,.08); border-radius: 10px; padding: 9px 12px; font-size: 14px; }
+.room-item .slots { color: #ffd75e; font-weight: 700; }
+.room-item.full { opacity: .45; }
+.online-status { margin-top: 10px; font-size: 13px; color: #bfe3ff; min-height: 18px; }
+.credits { margin-top: 14px; font-size: 13px; color: #8fa89a; }
+
+/* ---------- MODAL ---------- */
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+.modal-card { background: #0d2436; border: 1px solid rgba(255,255,255,.2); border-radius: 20px; padding: 24px; max-width: 460px; width: 100%; animation: pop .3s; }
+.modal-card h2 { margin-bottom: 12px; }
+.modal-card p { margin-bottom: 10px; line-height: 1.5; font-size: 15px; }
+
+/* ---------- JOGO ---------- */
+#game-canvas-wrap, #game-canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#hud-top { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 8px; align-items: center; z-index: 10; flex-wrap: wrap; }
+.hud-chip { background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 7px 14px; font-size: 15px; font-weight: 700; backdrop-filter: blur(4px); }
+#hud-back { margin-left: auto; }
+.player-list { position: absolute; top: 58px; right: 10px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.2); border-radius: 12px; padding: 10px 12px; z-index: 10; font-size: 13px; min-width: 170px; }
+.player-list h4 { margin-bottom: 6px; font-size: 13px; color: #ffd75e; }
+.player-list .pl { display: flex; align-items: center; gap: 7px; padding: 2px 0; }
+.player-list .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(255,255,255,.5); }
+.player-list .ping { margin-left: auto; color: #8fd0e8; font-size: 11px; }
+
+.joystick { position: absolute; bottom: 22px; width: 150px; height: 150px; z-index: 10; touch-action: none; user-select: none; }
+#joy-left { left: 18px; }
+#joy-right { right: 18px; }
+.joy-base { position: absolute; inset: 0; border-radius: 50%; background: rgba(255,255,255,.10); border: 2px solid rgba(255,255,255,.35); }
+.joy-knob { position: absolute; width: 62px; height: 62px; left: 44px; top: 44px; border-radius: 50%; background: rgba(255,255,255,.55); border: 2px solid rgba(255,255,255,.8); box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+.joy-label { position: absolute; bottom: -20px; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: rgba(255,255,255,.85); text-shadow: 0 1px 3px #000; }
+.toast { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.7); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 10px 20px; font-size: 16px; font-weight: 700; z-index: 20; animation: pop .25s; white-space: nowrap; }
+
+@media (max-width: 600px) {
+  .joystick { width: 128px; height: 128px; bottom: 30px; }
+  .joy-knob { width: 54px; height: 54px; left: 37px; top: 37px; }
+  .hud-chip { font-size: 13px; padding: 6px 10px; }
+  .player-list { top: auto; bottom: 180px; }
+}

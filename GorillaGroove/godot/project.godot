@@ -1,0 +1,36 @@
+; Engine configuration file.
+; Gorilla Groove — Desenvolvedor: FillDrez
+; Godot 4.x
+
+config_version=5
+
+[application]
+
+config/name="Gorilla Groove"
+config/description="Gorilla Groove — jogo de gorila com locomoção por braços (2 analógicos), personalização e partidas online de até 10 jogadores por sala. Desenvolvedor: FillDrez"
+run/main_scene="res://scenes/Main.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[autoload]
+
+SaveManager="*res://scripts/save_manager.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation="landscape"
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.03, 0.09, 0.16, 1)

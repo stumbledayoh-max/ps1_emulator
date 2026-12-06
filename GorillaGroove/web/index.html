@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Gorilla Groove 🦍 — Desenvolvedor: FillDrez</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+</head>
+<body>
+
+<!-- ============ MENU ============ -->
+<div id="menu" class="screen">
+  <div class="jungle-bg"></div>
+  <div class="menu-card">
+    <img src="icon.png" alt="Gorilla Groove" class="logo">
+    <h1 class="title">GORILLA<br>GROOVE</h1>
+    <p class="tagline">Empurre o chão com as mãos e voe pela selva! 🦍</p>
+
+    <!-- Perfil: ID + nome + cor -->
+    <div class="profile-card">
+      <div class="preview-row">
+        <div id="gorilla-preview" class="gorilla-preview"><span>🦍</span></div>
+        <div class="preview-info">
+          <div id="preview-name" class="preview-name">Gorila</div>
+          <div id="player-id" class="player-id">ID: GG-------</div>
+          <div class="id-actions">
+            <button id="copy-id" class="mini-btn" title="Copiar ID">📋 Copiar ID</button>
+            <button id="new-id" class="mini-btn" title="Gerar novo ID">🔄 Novo ID</button>
+          </div>
+        </div>
+      </div>
+
+      <label class="field-label" for="name-input">Nome do gorila:</label>
+      <div class="name-row">
+        <input id="name-input" type="text" maxlength="12" placeholder="Seu nome de gorila" autocomplete="off">
+        <button id="save-name" class="mini-btn primary">Salvar</button>
+      </div>
+
+      <label class="field-label">Cor do gorila:</label>
+      <div id="color-grid" class="color-grid"></div>
+      <div class="locked-note">🎩 Acessórios: <b>em breve</b> — na v1 a personalização é nome + cor</div>
+
+      <label class="field-label" for="map-select">Mapa:</label>
+      <select id="map-select">
+        <option value="cidade">🏙️ Cidade</option>
+        <option value="canion">🏜️ Cânion</option>
+        <option value="praia">🏖️ Praia</option>
+      </select>
+    </div>
+
+    <button id="btn-online" class="big-btn purple">🌐 Jogar Online <small>(10 jogadores por sala)</small></button>
+    <button id="btn-offline" class="big-btn green">🎮 Treino Offline</button>
+    <button id="btn-help" class="big-btn blue">❓ Como Jogar</button>
+
+    <!-- Painel online -->
+    <div id="online-panel" class="online-panel hidden">
+      <h3>🌐 Salas Online <span class="slots-hint">— máximo 10 jogadores</span></h3>
+      <div class="room-row">
+        <input id="room-name" type="text" maxlength="20" value="Sala do Gorila" placeholder="Nome da sala">
+        <button id="create-room" class="mini-btn primary">➕ Criar sala</button>
+      </div>
+      <div id="room-list" class="room-list"></div>
+      <div id="online-status" class="online-status">Escolha uma sala ou crie a sua. 🦍</div>
+    </div>
+
+    <p class="credits">Desenvolvedor: <b>FillDrez</b> • Gorilla Groove v1.0 • 🍌 <span id="total-bananas">0</span> bananas</p>
+  </div>
+</div>
+
+<!-- Ajuda -->
+<div id="help-modal" class="modal hidden">
+  <div class="modal-card">
+    <h2>❓ Como Jogar</h2>
+    <p>🕹️ Use os <b>2 analógicos</b> na tela:<br>
+    • Analógico <b>ESQUERDO</b> = mão esquerda<br>
+    • Analógico <b>DIREITO</b> = mão direita</p>
+    <p>👊 <b>Empurre a mão contra o chão</b> para baixo: o gorila é lançado para frente — igual ao Gorilla Tag!</p>
+    <p>⌨️ No PC: <b>WASD</b> move a mão esquerda, <b>SETAS</b> movem a mão direita.</p>
+    <p>🍌 Colete bananas, explore os 3 mapas e jogue online com até <b>10 gorilas por sala</b>.</p>
+    <p class="credits">Desenvolvedor: FillDrez</p>
+    <button id="close-help" class="big-btn green">Entendi! 🦍</button>
+  </div>
+</div>
+
+<!-- ============ JOGO ============ -->
+<div id="game-screen" class="screen hidden">
+  <div id="game-canvas-wrap"></div>
+
+  <div id="hud-top">
+    <span id="hud-bananas" class="hud-chip">🍌 0</span>
+    <span id="hud-info" class="hud-chip">🎮 Treino</span>
+    <span id="hud-players" class="hud-chip">👥 1/10</span>
+    <button id="hud-back" class="mini-btn">⬅ Menu</button>
+  </div>
+
+  <div id="player-list" class="player-list hidden"></div>
+
+  <!-- Analógicos -->
+  <div id="joy-left" class="joystick"><div class="joy-base"></div><div class="joy-knob"></div><span class="joy-label">MÃO ESQ.</span></div>
+  <div id="joy-right" class="joystick"><div class="joy-base"></div><div class="joy-knob"></div><span class="joy-label">MÃO DIR.</span></div>
+
+  <div id="toast" class="toast hidden"></div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
