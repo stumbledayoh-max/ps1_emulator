@@ -124,11 +124,24 @@ Por isso **recriamos tudo em código**, sem depender dos arquivos:
 - **Mapas** → `map_builder.gd` (Cidade, Cânion, Praia)
 - **Acessórios/itens** → `accessories.gd` (chapéus + bananas/props)
 
-Se você tiver os zips salvos no seu PC e quiser usar os modelos originais:
-1. Extraia os zips
-2. Copie os `.glb/.gltf/.fbx` para `godot/assets/`
-3. No Godot, arraste o modelo para a cena e substitua o `GorillaBody`
-   (mantenha os nomes `ShoulderL/ShoulderR` para o IK continuar funcionando)
+### Para usar os mapas/modelos ORIGINAIS dos zips
+
+Basta **anexar os 3 arquivos `.zip` aqui no chat** (igual você fez com a
+imagem da capa). Assim que chegarem, o importador já está pronto:
+
+```bash
+python3 tools/import_maps.py <pasta_com_os_zips>/
+```
+
+Ele extrai, classifica (mapas / acessórios / rig / texturas) e copia para
+`godot/assets/`. Depois é só renomear as cenas para `mapa_cidade.tscn`,
+`mapa_canion.tscn` e `mapa_praia.tscn` — o `map_builder.gd` carrega o mapa
+original automaticamente (com fallback para o procedural). Detalhes em
+`godot/assets/maps/README.md`.
+
+> ⚠️ Se os zips forem pacotes **Unity** (`.unitypackage`/`.prefab`), o Godot
+> não importa direto: abra o projeto Unity original e exporte os modelos
+> como `.glb`/`.fbx` antes de rodar o importador.
 
 ---
 

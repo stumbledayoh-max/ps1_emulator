@@ -79,10 +79,29 @@ func _spawn_bananas(count: int, area: float) -> void:
 		add_child(b)
 		bananas.append(b)
 
+## Nomes das cenas originais (dos zips) que, se existirem em
+## res://assets/maps/, substituem o mapa procedural.
+const IMPORTED_MAPS := {
+	"cidade": "res://assets/maps/mapa_cidade.tscn",
+	"canion": "res://assets/maps/mapa_canion.tscn",
+	"praia": "res://assets/maps/mapa_praia.tscn",
+}
+
 func build(map_name: String) -> void:
 	for c in get_children():
 		c.queue_free()
 	bananas.clear()
+	# 1) Tenta o mapa ORIGINAL importado dos zips (assets/maps/)
+	if IMPORTED_MAPS.has(map_name):
+		var path: String = IMPORTED_MAPS[map_name]
+		if ResourceLoader.exists(path):
+			var packed := load(path) as PackedScene
+			if packed:
+				var instance := packed.instantiate()
+				add_child(instance)
+				_spawn_bananas(8, 30.0)
+				return
+	# 2) Fallback: mapa procedural (sempre funciona, sem arquivos externos)
 	match map_name:
 		"cidade":
 			_build_city()
