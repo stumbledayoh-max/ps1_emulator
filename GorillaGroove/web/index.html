@@ -6,17 +6,19 @@
 <title>Gorilla Groove 🦍 — Desenvolvedor: FillDrez</title>
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="stylesheet" href="style.css">
+<!-- Three.js + Loaders -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/loaders/OBJLoader.js"></script>
 </head>
 <body>
 
-<!-- ============ MENU ============ -->
+<!-- ============ MENU (MODERNO E BONITO) ============ -->
 <div id="menu" class="screen">
   <div class="jungle-bg"></div>
   <div class="menu-card">
     <img src="icon.png" alt="Gorilla Groove" class="logo">
     <h1 class="title">GORILLA<br>GROOVE</h1>
-    <p class="tagline">Empurre o chão com as mãos e voe pela selva! 🦍</p>
+    <p class="tagline">Empurre o chão com as mãos e voe pela selva! 🦍 | Desenvolvedor: FillDrez</p>
 
     <!-- Perfil: ID + nome + cor -->
     <div class="profile-card">
@@ -32,20 +34,22 @@
         </div>
       </div>
 
-      <label class="field-label" for="name-input">Nome do gorila:</label>
-      <div class="name-row">
-        <input id="name-input" type="text" maxlength="12" placeholder="Seu nome de gorila" autocomplete="off">
-        <button id="save-name" class="mini-btn primary">Salvar</button>
+      <div class="field">
+        <label class="field-label" for="name-input">Nome do Gorila:</label>
+        <input type="text" id="name-input" placeholder="Ex: BananaKing" maxlength="16">
       </div>
 
       <label class="field-label">Cor do gorila:</label>
       <div id="color-grid" class="color-grid"></div>
 
+      <!-- Chapéus originais (GitHub) -->
       <label class="field-label" for="hat-select">🎩 Chapéu (originais do Gorilla Tag):</label>
       <select id="hat-select">
         <option value="">🚫 Sem chapéu</option>
+        <!-- Preenchido via JS -->
       </select>
 
+      <!-- Mapas originais (GitHub) -->
       <label class="field-label" for="map-select">Mapa (originais do Gorilla Tag):</label>
       <select id="map-select">
         <option value="lowpoly">🗺️ LowPolyMap (original)</option>
@@ -57,43 +61,25 @@
         <img src="maps/littletown.png" alt="LittleTown" title="LittleTown">
         <img src="maps/basic_map.png" alt="Basic Map" title="Basic Map">
       </div>
-    </div>
 
-    <button id="btn-online" class="big-btn purple">🌐 Jogar Online <small>(10 jogadores por sala)</small></button>
-    <button id="btn-offline" class="big-btn green">🎮 Treino Offline</button>
-    <button id="btn-help" class="big-btn blue">❓ Como Jogar</button>
-
-    <!-- Painel online -->
-    <div id="online-panel" class="online-panel hidden">
-      <h3>🌐 Salas Online <span class="slots-hint">— máximo 10 jogadores</span></h3>
-      <div class="room-row">
-        <input id="room-name" type="text" maxlength="20" value="Sala do Gorila" placeholder="Nome da sala">
-        <button id="create-room" class="mini-btn primary">➕ Criar sala</button>
+      <div class="stats">
+        <span>🍌 Bananas: <b id="total-bananas">0</b></span>
+        <span>🏆 Partidas: <b id="total-matches">0</b></span>
       </div>
-      <div id="room-list" class="room-list"></div>
-      <div id="online-status" class="online-status">Escolha uma sala ou crie a sua. 🦍</div>
     </div>
 
-    <p class="credits">Desenvolvedor: <b>FillDrez</b> • Gorilla Groove v1.0 • 🍌 <span id="total-bananas">0</span> bananas</p>
+    <div class="actions">
+      <button id="btn-play" class="big-btn green">🎮 Jogar Solo (Offline)</button>
+      <button id="btn-online" class="big-btn purple">🌐 Jogar Online <small>(10 jogadores por sala)</small></button>
+    </div>
+
+    <div class="footer">
+      <small>Desenvolvedor: <b>FillDrez</b> | Repo: <b>GorillaGroove</b></small>
+    </div>
   </div>
 </div>
 
-<!-- Ajuda -->
-<div id="help-modal" class="modal hidden">
-  <div class="modal-card">
-    <h2>❓ Como Jogar</h2>
-    <p>🕹️ Use os <b>2 analógicos</b> na tela:<br>
-    • Analógico <b>ESQUERDO</b> = mão esquerda<br>
-    • Analógico <b>DIREITO</b> = mão direita</p>
-    <p>👊 <b>Empurre a mão contra o chão</b> para baixo: o gorila é lançado para frente — igual ao Gorilla Tag!</p>
-    <p>⌨️ No PC: <b>WASD</b> move a mão esquerda, <b>SETAS</b> movem a mão direita.</p>
-    <p>🍌 Colete bananas, explore os 3 mapas e jogue online com até <b>10 gorilas por sala</b>.</p>
-    <p class="credits">Desenvolvedor: FillDrez</p>
-    <button id="close-help" class="big-btn green">Entendi! 🦍</button>
-  </div>
-</div>
-
-<!-- ============ JOGO ============ -->
+<!-- ============ JOGO (THREE.JS) ============ -->
 <div id="game-screen" class="screen hidden">
   <div id="game-canvas-wrap"></div>
 
@@ -111,6 +97,21 @@
   <div id="joy-right" class="joystick"><div class="joy-base"></div><div class="joy-knob"></div><span class="joy-label">MÃO DIR.</span></div>
 
   <div id="toast" class="toast hidden"></div>
+</div>
+
+<!-- Ajuda -->
+<div id="help-modal" class="modal hidden">
+  <div class="modal-card">
+    <h2>❓ Como Jogar</h2>
+    <p>🕹️ Use os <b>2 analógicos</b> na tela:<br>
+    • Analógico <b>ESQUERDO</b> = mão esquerda<br>
+    • Analógico <b>DIREITO</b> = mão direita</p>
+    <p>👊 <b>Empurre a mão contra o chão</b> para baixo: o gorila é lançado para frente — igual ao Gorilla Tag!</p>
+    <p>⌨️ No PC: <b>WASD</b> move a mão esquerda, <b>SETAS</b> movem a mão direita.</p>
+    <p>🍌 Colete bananas, explore os 3 mapas e jogue online com até <b>10 gorilas por sala</b>.</p>
+    <p class="credits">Desenvolvedor: FillDrez</p>
+    <button id="close-help" class="big-btn green">Entendi! 🦍</button>
+  </div>
 </div>
 
 <script src="game.js"></script>
