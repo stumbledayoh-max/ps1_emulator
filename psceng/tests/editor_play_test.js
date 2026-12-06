@@ -27,6 +27,8 @@ window.Image = class { set src(v) { this._s = v; setTimeout(() => this.onload &&
 window.devicePixelRatio = 1;
 const errors = [];
 window.addEventListener('error', (e) => errors.push(e.message));
+window.fetch = () => { throw new Error('rede não deve ser usada sem token'); };
+window.eval(fs.readFileSync(ED + 'build.js', 'utf8'));
 window.eval(fs.readFileSync(ED + 'app.js', 'utf8'));
 
 const pos = () => Array.from(window.psceng.project.scenes.main.nodes.find((n) => n.name === "Player").pos, (v) => +v.toFixed(1));
@@ -62,6 +64,14 @@ const $ = (id) => window.document.getElementById(id);
   await wait(50);
   assert.deepStrictEqual(pos(), start, 'ao parar, as posições voltam ao início');
   assert.deepStrictEqual(Array.from(errors), [], 'não deve haver erros de JavaScript');
+
+  // botão Compilar: sem token não chama a rede e mostra o motivo
+  $('build-token').value = '';
+  $('build-go').click();
+  await wait(50);
+  assert.match($('build-status').textContent, /erro: informe o token/);
+  $('build-close').click();
+  assert.ok($('build-modal').classList.contains('hidden'));
 
   console.log('OK: prévia do editor — queda, andar, pulo, pouso e restauração');
   process.exit(0);
