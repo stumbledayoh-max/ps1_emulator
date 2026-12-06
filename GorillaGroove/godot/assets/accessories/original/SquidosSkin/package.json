@@ -1,0 +1,14 @@
+{
+  "androidFileName": "SquidosSkin_android",
+  "pcFileName": "SquidosSkin_pc",
+  "descriptor": {
+    "objectName": "SquidosSkin",
+    "author": "Technical",
+    "description": "Minceraft"
+  },
+  "config": {
+    "customColors": true,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 1
+}

@@ -1,0 +1,26 @@
+{
+  "androidFileName": "Basic Map_android",
+  "pcFileName": "Basic Map_pc",
+  "descriptor": {
+    "objectName": "Basic Map",
+    "author": "Technical",
+    "description": "test"
+  },
+  "config": {
+    "imagePath": "preview.png",
+    "cubemapImagePath": "preview_cubemap.png",
+    "spawnPoints": [
+      "SpawnPoint00",
+      "SpawnPoint01",
+      "SpawnPoint02"
+    ],
+    "mapColor": {
+      "r": 0.25106367468833923,
+      "g": 0.43715614080429077,
+      "b": 0.7984966039657593,
+      "a": 1.0
+    },
+    "gravity": -9.800000190734863
+  },
+  "manifest_objects": 3
+}

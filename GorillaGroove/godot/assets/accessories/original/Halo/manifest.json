@@ -1,0 +1,32 @@
+{
+  "objects": [
+    {
+      "object": "Halo",
+      "position": [
+        -21.7,
+        0.95,
+        4.35
+      ],
+      "rotation_deg": [
+        -90.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        40.0,
+        40.0,
+        40.0
+      ],
+      "mesh": "Torus",
+      "mesh_file": "Torus.obj",
+      "material": "Halo"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Torus",
+      "file": "Torus.obj"
+    }
+  ],
+  "textures": []
+}

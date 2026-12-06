@@ -1,0 +1,14 @@
+{
+  "androidFileName": "Demon Horns_android",
+  "pcFileName": "Demon Horns_pc",
+  "descriptor": {
+    "objectName": "Demon Horns",
+    "author": "Technical",
+    "description": "Beelzebub"
+  },
+  "config": {
+    "customColors": false,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 1
+}

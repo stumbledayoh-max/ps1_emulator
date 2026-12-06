@@ -1,0 +1,14 @@
+{
+  "androidFileName": "BB8_android",
+  "pcFileName": "BB8_pc",
+  "descriptor": {
+    "objectName": "BB8",
+    "author": "Technical",
+    "description": "Starwars"
+  },
+  "config": {
+    "customColors": false,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 1
+}

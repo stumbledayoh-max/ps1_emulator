@@ -1,0 +1,14 @@
+{
+  "androidFileName": "Boba Fett Helmet_android",
+  "pcFileName": "Boba Fett Helmet_pc",
+  "descriptor": {
+    "objectName": "Boba Fett Helmet",
+    "author": "Technical",
+    "description": "Starwars"
+  },
+  "config": {
+    "customColors": false,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 1
+}

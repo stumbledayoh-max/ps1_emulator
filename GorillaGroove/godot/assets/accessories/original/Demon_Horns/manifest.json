@@ -1,0 +1,45 @@
+{
+  "objects": [
+    {
+      "object": "horn",
+      "position": [
+        -0.9,
+        -0.8,
+        0.0
+      ],
+      "rotation_deg": [
+        -90.0,
+        90.0,
+        180.0
+      ],
+      "scale": [
+        600.0,
+        600.0,
+        600.0
+      ],
+      "mesh": "horn_backup.002",
+      "mesh_file": "horn_backup.002.obj",
+      "material": "Demon Horns"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "horn_backup.002",
+      "file": "horn_backup.002.obj"
+    }
+  ],
+  "textures": [
+    {
+      "name": "horn_DefaultMaterial_Roughness",
+      "file": "horn_DefaultMaterial_Roughness.png"
+    },
+    {
+      "name": "horn_DefaultMaterial_BaseColor",
+      "file": "horn_DefaultMaterial_BaseColor.png"
+    },
+    {
+      "name": "horn_DefaultMaterial_Normal",
+      "file": "horn_DefaultMaterial_Normal.png"
+    }
+  ]
+}

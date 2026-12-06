@@ -1,0 +1,33 @@
+{
+  "androidFileName": "LittleTown_android",
+  "pcFileName": "LittleTown_pc",
+  "descriptor": {
+    "objectName": "LittleTown",
+    "author": "Technical",
+    "description": "Krunker Map"
+  },
+  "config": {
+    "imagePath": "preview.png",
+    "cubemapImagePath": "preview_cubemap.png",
+    "spawnPoints": [
+      "SpawnPoint00",
+      "SpawnPoint01",
+      "SpawnPoint02",
+      "SpawnPoint03",
+      "SpawnPoint04",
+      "SpawnPoint05",
+      "SpawnPoint06",
+      "SpawnPoint07",
+      "SpawnPoint08",
+      "SpawnPoint09"
+    ],
+    "mapColor": {
+      "r": 0.2629052698612213,
+      "g": 0.4151555597782135,
+      "b": 0.6434547901153564,
+      "a": 1.0
+    },
+    "gravity": -9.800000190734863
+  },
+  "manifest_objects": 4
+}

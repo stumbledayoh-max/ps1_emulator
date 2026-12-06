@@ -30,6 +30,11 @@ func _ready() -> void:
 	body = GorillaBody.new()
 	add_child(body)
 	body.body_color = SaveManager.gorilla_color
+	# Chapéu original selecionado no menu (se houver)
+	if SaveManager.selected_hat != "":
+		var hat := Accessories.make_hat_original(SaveManager.selected_hat)
+		if hat != null:
+			body.set_hat(hat)
 	# Colisão do corpo
 	var shape := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()

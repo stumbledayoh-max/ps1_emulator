@@ -1,0 +1,14 @@
+{
+  "androidFileName": "Toilet Paper_android",
+  "pcFileName": "Toilet Paper_pc",
+  "descriptor": {
+    "objectName": "Toilet Paper",
+    "author": "Technical",
+    "description": "Among Us"
+  },
+  "config": {
+    "customColors": false,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 1
+}

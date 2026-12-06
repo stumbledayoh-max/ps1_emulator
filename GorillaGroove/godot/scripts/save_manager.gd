@@ -71,6 +71,10 @@ func set_color(c: Color) -> void:
 	gorilla_color = c
 	save_profile()
 
+func set_hat(hat_name: String) -> void:
+	selected_hat = hat_name
+	save_profile()
+
 func add_bananas(amount: int) -> void:
 	bananas += amount
 	save_profile()

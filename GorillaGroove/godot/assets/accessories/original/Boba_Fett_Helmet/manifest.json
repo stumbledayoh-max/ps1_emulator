@@ -1,0 +1,41 @@
+{
+  "objects": [
+    {
+      "object": "Object015",
+      "position": [
+        0.03,
+        -0.8,
+        0.03
+      ],
+      "rotation_deg": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "scale": [
+        0.035,
+        0.035,
+        0.035
+      ],
+      "mesh": "Object015",
+      "mesh_file": "Object015.obj",
+      "material": "Boba Fett"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Object015",
+      "file": "Object015.obj"
+    }
+  ],
+  "textures": [
+    {
+      "name": "Boba_N.TGA",
+      "file": "Boba_N.TGA.png"
+    },
+    {
+      "name": "Boba_D.tga",
+      "file": "Boba_D.tga.png"
+    }
+  ]
+}

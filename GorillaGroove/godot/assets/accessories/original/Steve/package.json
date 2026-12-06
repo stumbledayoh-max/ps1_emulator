@@ -1,0 +1,14 @@
+{
+  "androidFileName": "Steve_android",
+  "pcFileName": "Steve_pc",
+  "descriptor": {
+    "objectName": "Steve",
+    "author": "Technical",
+    "description": "Minecraft"
+  },
+  "config": {
+    "customColors": true,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 1
+}

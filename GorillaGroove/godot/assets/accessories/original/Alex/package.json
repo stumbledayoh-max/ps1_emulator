@@ -1,0 +1,14 @@
+{
+  "androidFileName": "Alex_android",
+  "pcFileName": "Alex_pc",
+  "descriptor": {
+    "objectName": "Alex",
+    "author": "Technical",
+    "description": "Minecraft"
+  },
+  "config": {
+    "customColors": true,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 1
+}

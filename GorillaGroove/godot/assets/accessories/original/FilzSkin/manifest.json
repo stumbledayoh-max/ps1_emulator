@@ -1,0 +1,37 @@
+{
+  "objects": [
+    {
+      "object": "default",
+      "position": [
+        -21.7,
+        0.65,
+        4.35
+      ],
+      "rotation_deg": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "default",
+      "mesh_file": "default.obj",
+      "material": "Minecraft Skin"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "default",
+      "file": "default.obj"
+    }
+  ],
+  "textures": [
+    {
+      "name": "BlackBear",
+      "file": "BlackBear.png"
+    }
+  ]
+}

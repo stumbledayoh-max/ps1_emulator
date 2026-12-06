@@ -1,0 +1,37 @@
+{
+  "objects": [
+    {
+      "object": "b_Low",
+      "position": [
+        -0.009,
+        -0.75,
+        0.0
+      ],
+      "rotation_deg": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "scale": [
+        0.035,
+        0.035,
+        0.035
+      ],
+      "mesh": "b_Low",
+      "mesh_file": "b_Low.obj",
+      "material": "Crusader"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "b_Low",
+      "file": "b_Low.obj"
+    }
+  ],
+  "textures": [
+    {
+      "name": "Helmet_Base_Color",
+      "file": "Helmet_Base_Color.png"
+    }
+  ]
+}

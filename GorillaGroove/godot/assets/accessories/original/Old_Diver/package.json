@@ -1,0 +1,14 @@
+{
+  "androidFileName": "Old Diver_android",
+  "pcFileName": "Old Diver_pc",
+  "descriptor": {
+    "objectName": "Old Diver",
+    "author": "Technical",
+    "description": "SEA TIME"
+  },
+  "config": {
+    "customColors": false,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 1
+}

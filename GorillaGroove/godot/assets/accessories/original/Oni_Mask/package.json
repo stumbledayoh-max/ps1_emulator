@@ -1,0 +1,14 @@
+{
+  "androidFileName": "Oni Mask_android",
+  "pcFileName": "Oni Mask_pc",
+  "descriptor": {
+    "objectName": "Oni Mask",
+    "author": "Technical",
+    "description": "Namahage"
+  },
+  "config": {
+    "customColors": false,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 1
+}

@@ -153,10 +153,19 @@ func _build_ui() -> void:
 		b.pressed.connect(_on_color_chosen.bind(c))
 		colors_row.add_child(b)
 		_color_buttons.append(b)
-	var soon := Label.new()
-	soon.text = "🎩 Acessórios: em breve (v1 = nome + cor)"
-	soon.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
-	card_box.add_child(soon)
+	# Chapéus ORIGINAIS do Gorilla Tag (extraídos dos .hat via GitHub)
+	var hat_title := Label.new()
+	hat_title.text = "🎩 Chapéu (originais do Gorilla Tag):"
+	card_box.add_child(hat_title)
+	var hat_option := OptionButton.new()
+	hat_option.add_item("🚫 Sem chapéu", -1)
+	for i in Accessories.ORIGINAL_HATS.size():
+		hat_option.add_item("🎩 " + str(Accessories.ORIGINAL_HATS[i]).replace("_", " "), i)
+	# Seleciona o chapéu salvo
+	var saved_idx := Accessories.ORIGINAL_HATS.find(SaveManager.selected_hat)
+	hat_option.select(saved_idx if saved_idx >= 0 else -1)
+	hat_option.item_selected.connect(_on_hat_selected)
+	card_box.add_child(hat_option)
 
 	# Mapa
 	var map_row := HBoxContainer.new()

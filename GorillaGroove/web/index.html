@@ -40,14 +40,23 @@
 
       <label class="field-label">Cor do gorila:</label>
       <div id="color-grid" class="color-grid"></div>
-      <div class="locked-note">🎩 Acessórios: <b>em breve</b> — na v1 a personalização é nome + cor</div>
 
-      <label class="field-label" for="map-select">Mapa:</label>
-      <select id="map-select">
-        <option value="cidade">🏙️ Cidade</option>
-        <option value="canion">🏜️ Cânion</option>
-        <option value="praia">🏖️ Praia</option>
+      <label class="field-label" for="hat-select">🎩 Chapéu (originais do Gorilla Tag):</label>
+      <select id="hat-select">
+        <option value="">🚫 Sem chapéu</option>
       </select>
+
+      <label class="field-label" for="map-select">Mapa (originais do Gorilla Tag):</label>
+      <select id="map-select">
+        <option value="lowpoly">🗺️ LowPolyMap (original)</option>
+        <option value="littletown">🏘️ LittleTown (original)</option>
+        <option value="basic_map">⭕ Basic Map (original)</option>
+      </select>
+      <div class="map-previews">
+        <img src="maps/lowpoly.png" alt="LowPolyMap" title="LowPolyMap">
+        <img src="maps/littletown.png" alt="LittleTown" title="LittleTown">
+        <img src="maps/basic_map.png" alt="Basic Map" title="Basic Map">
+      </div>
     </div>
 
     <button id="btn-online" class="big-btn purple">🌐 Jogar Online <small>(10 jogadores por sala)</small></button>

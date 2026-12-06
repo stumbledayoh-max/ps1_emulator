@@ -1,0 +1,32 @@
+{
+  "objects": [
+    {
+      "object": "obj_0.004",
+      "position": [
+        -0.035,
+        -1.35,
+        -0.04
+      ],
+      "rotation_deg": [
+        -90.0,
+        90.0,
+        180.0
+      ],
+      "scale": [
+        0.0037,
+        0.0037,
+        0.0037
+      ],
+      "mesh": "obj_0.004",
+      "mesh_file": "obj_0.004.obj",
+      "material": "Blue"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "obj_0.004",
+      "file": "obj_0.004.obj"
+    }
+  ],
+  "textures": []
+}

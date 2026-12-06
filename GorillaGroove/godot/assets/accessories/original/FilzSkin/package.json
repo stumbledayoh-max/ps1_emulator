@@ -1,0 +1,14 @@
+{
+  "androidFileName": "FilzSkin_android",
+  "pcFileName": "FilzSkin_pc",
+  "descriptor": {
+    "objectName": "FilzSkin",
+    "author": "Technical",
+    "description": "Minceraft"
+  },
+  "config": {
+    "customColors": true,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 1
+}

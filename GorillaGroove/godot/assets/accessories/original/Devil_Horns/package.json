@@ -1,0 +1,14 @@
+{
+  "androidFileName": "Devil Horns_android",
+  "pcFileName": "Devil Horns_pc",
+  "descriptor": {
+    "objectName": "Devil Horns",
+    "author": "Technical",
+    "description": "Among Us"
+  },
+  "config": {
+    "customColors": false,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 2
+}

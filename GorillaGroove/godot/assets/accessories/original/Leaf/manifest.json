@@ -1,0 +1,32 @@
+{
+  "objects": [
+    {
+      "object": "Leaf",
+      "position": [
+        -21.8,
+        -0.9,
+        4.35
+      ],
+      "rotation_deg": [
+        -90.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        10.0,
+        10.0,
+        10.0
+      ],
+      "mesh": "Cube",
+      "mesh_file": "Cube.obj",
+      "material": "LiGhT gReEn Oh YeAh"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Cube",
+      "file": "Cube.obj"
+    }
+  ],
+  "textures": []
+}

@@ -1,0 +1,45 @@
+{
+  "objects": [
+    {
+      "object": "model",
+      "position": [
+        0.0,
+        -0.6,
+        0.0
+      ],
+      "rotation_deg": [
+        180.0,
+        -90.0,
+        0.0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "mesh": "nazi_helmet_03",
+      "mesh_file": "nazi_helmet_03.obj",
+      "material": "Nazi Helmet"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "nazi_helmet_03",
+      "file": "nazi_helmet_03.obj"
+    }
+  ],
+  "textures": [
+    {
+      "name": "Base_Nazi_Helmet_normal",
+      "file": "Base_Nazi_Helmet_normal.png"
+    },
+    {
+      "name": "Base_Nazi_Helmet_roughness",
+      "file": "Base_Nazi_Helmet_roughness.png"
+    },
+    {
+      "name": "Base_Nazi_Helmet_albedo",
+      "file": "Base_Nazi_Helmet_albedo.png"
+    }
+  ]
+}

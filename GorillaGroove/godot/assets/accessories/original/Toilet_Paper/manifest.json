@@ -1,0 +1,32 @@
+{
+  "objects": [
+    {
+      "object": "TP",
+      "position": [
+        -22.0,
+        0.95,
+        4.35
+      ],
+      "rotation_deg": [
+        -90.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        -25.0,
+        25.0,
+        25.0
+      ],
+      "mesh": "Cylinder",
+      "mesh_file": "Cylinder.obj",
+      "material": "TP"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Cylinder",
+      "file": "Cylinder.obj"
+    }
+  ],
+  "textures": []
+}

@@ -1,0 +1,70 @@
+{
+  "objects": [
+    {
+      "object": "textureEditorIsolateSelectSet polySurface395",
+      "position": [
+        0.6,
+        -2.0,
+        0.4
+      ],
+      "rotation_deg": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "mesh": "textureEditorIsolateSelectSet polySurface395",
+      "mesh_file": "textureEditorIsolateSelectSet_polySurface395.obj",
+      "material": "aiStandardSurface6SG"
+    },
+    {
+      "object": "polySurface395",
+      "position": [
+        0.6,
+        -2.0,
+        0.4
+      ],
+      "rotation_deg": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "mesh": "polySurface395",
+      "mesh_file": "polySurface395.obj",
+      "material": "Halo"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "textureEditorIsolateSelectSet polySurface395",
+      "file": "textureEditorIsolateSelectSet_polySurface395.obj"
+    },
+    {
+      "name": "polySurface395",
+      "file": "polySurface395.obj"
+    }
+  ],
+  "textures": [
+    {
+      "name": "aiStandardSurface6SG_normal",
+      "file": "aiStandardSurface6SG_normal.png"
+    },
+    {
+      "name": "aiStandardSurface6SG_roughness",
+      "file": "aiStandardSurface6SG_roughness.png"
+    },
+    {
+      "name": "aiStandardSurface6SG_albedo",
+      "file": "aiStandardSurface6SG_albedo.png"
+    }
+  ]
+}

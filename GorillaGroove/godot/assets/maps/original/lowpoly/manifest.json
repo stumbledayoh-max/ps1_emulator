@@ -1,0 +1,1884 @@
+{
+  "objects": [
+    {
+      "object": "Stump_01 (2)",
+      "position": [
+        -12.3436,
+        5000.78,
+        -9.7072
+      ],
+      "rotation_deg": [
+        -0.0,
+        37.56,
+        -0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Stump_01",
+      "position": [
+        -4.5272,
+        5000.4087,
+        6.2895
+      ],
+      "rotation_deg": [
+        -1.2,
+        34.98,
+        -0.2
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Stump_01 (1)",
+      "position": [
+        7.91,
+        5000.21,
+        -1.5
+      ],
+      "rotation_deg": [
+        -0.0,
+        -19.29,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Ground_02 (2)",
+      "position": [
+        6.92,
+        4999.5,
+        -37.24
+      ],
+      "rotation_deg": [
+        -0.0,
+        -8.83,
+        0.0
+      ],
+      "scale": [
+        1.3431,
+        2.0288,
+        1.3431
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Ground_02 (3)",
+      "position": [
+        -28.82,
+        4999.68,
+        -37.24
+      ],
+      "rotation_deg": [
+        -0.0,
+        68.77,
+        -0.0
+      ],
+      "scale": [
+        1.3431,
+        2.0288,
+        1.3431
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Ground_02 (1)",
+      "position": [
+        -7.36,
+        4999.68,
+        -20.99
+      ],
+      "rotation_deg": [
+        -0.0,
+        -68.6,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Ground_02",
+      "position": [
+        20.08,
+        4999.68,
+        -20.11
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Ground_02 (4)",
+      "position": [
+        -42.64,
+        4999.68,
+        -16.68
+      ],
+      "rotation_deg": [
+        -180.0,
+        108.09,
+        -0.0
+      ],
+      "scale": [
+        1.3431,
+        1.1524,
+        1.3431
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Branch_01",
+      "position": [
+        3.38,
+        5000.585,
+        8.174
+      ],
+      "rotation_deg": [
+        -69.31,
+        -5.49,
+        3.3
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Branch_01 (1)",
+      "position": [
+        2.5693,
+        5000.57,
+        -8.5219
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Inner",
+      "position": [
+        4.2853,
+        5000.7966,
+        -3.8783
+      ],
+      "rotation_deg": [
+        -90.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        75.0,
+        138.1578,
+        40.7143
+      ],
+      "mesh": "Innewr",
+      "mesh_file": "Innewr.obj"
+    },
+    {
+      "object": "Ground_01 (1)",
+      "position": [
+        -22.32,
+        4999.84,
+        -13.57
+      ],
+      "rotation_deg": [
+        -0.0,
+        -83.16,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Ground_01",
+      "position": [
+        24.09,
+        4999.95,
+        0.05
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Ground_01 (2)",
+      "position": [
+        -20.78,
+        4999.84,
+        3.77
+      ],
+      "rotation_deg": [
+        -0.0,
+        -83.16,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Tree_01 (1)",
+      "position": [
+        -35.54,
+        5001.48,
+        -30.69
+      ],
+      "rotation_deg": [
+        -0.0,
+        -3.61,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Tree_01",
+      "position": [
+        14.72,
+        5001.68,
+        -17.61
+      ],
+      "rotation_deg": [
+        -0.0,
+        -65.55,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Grass_02 (1)",
+      "position": [
+        4.142,
+        5000.6081,
+        7.43
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.4154,
+        1.4154,
+        1.4154
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Grass_02",
+      "position": [
+        9.8,
+        5000.241,
+        -4.042
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.6755,
+        1.6755,
+        1.6755
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Grass_02 (2)",
+      "position": [
+        -12.9017,
+        5000.464,
+        0.0532
+      ],
+      "rotation_deg": [
+        -0.0,
+        62.06,
+        -0.0
+      ],
+      "scale": [
+        1.6306,
+        1.6306,
+        1.6306
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "FakeSkybox",
+      "position": [
+        0.0,
+        5000.0,
+        0.0
+      ],
+      "rotation_deg": [
+        -180.0,
+        180.0,
+        -0.0
+      ],
+      "scale": [
+        750.0,
+        750.0,
+        750.0
+      ],
+      "mesh": "Sphere",
+      "mesh_file": "Sphere.obj"
+    },
+    {
+      "object": "Mushroom_01 (5)",
+      "position": [
+        2.7985,
+        5000.562,
+        -7.9199
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Mushroom_01 (3)",
+      "position": [
+        6.8737,
+        5000.207,
+        -13.4454
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Mushroom_01 (2)",
+      "position": [
+        -3.303,
+        5000.358,
+        -8.8585
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Mushroom_01 (1)",
+      "position": [
+        -4.4849,
+        5000.345,
+        -4.2204
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Mushroom_01 (4)",
+      "position": [
+        -5.7962,
+        5000.347,
+        -6.0277
+      ],
+      "rotation_deg": [
+        -180.0,
+        98.78,
+        -0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Mushroom_01",
+      "position": [
+        7.5456,
+        5000.261,
+        -1.353
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Tree_02 (6)",
+      "position": [
+        -27.2,
+        5000.5,
+        -5.78
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        -7.93
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Tree_02 (2)",
+      "position": [
+        -14.16,
+        5000.63,
+        -6.45
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        -7.93
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Tree_02 (1)",
+      "position": [
+        -3.57,
+        5000.24,
+        -8.72
+      ],
+      "rotation_deg": [
+        -2.96,
+        -42.29,
+        -2.4
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Tree_02 (7)",
+      "position": [
+        -23.84,
+        5000.39,
+        -12.37
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        -7.93
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Tree_02 (9)",
+      "position": [
+        9.9,
+        4999.92,
+        -4.21
+      ],
+      "rotation_deg": [
+        2.3,
+        57.73,
+        -5.52
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Tree_02",
+      "position": [
+        8.67,
+        5000.24,
+        7.28
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Tree_02 (4)",
+      "position": [
+        -18.22,
+        5000.24,
+        -26.56
+      ],
+      "rotation_deg": [
+        -2.96,
+        -42.29,
+        -2.4
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Tree_02 (8)",
+      "position": [
+        -41.3,
+        5001.08,
+        -31.86
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        -7.93
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Tree_02 (5)",
+      "position": [
+        3.68,
+        5000.24,
+        -22.29
+      ],
+      "rotation_deg": [
+        -2.96,
+        -42.29,
+        -2.4
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Tree_02 (3)",
+      "position": [
+        -20.56,
+        5000.24,
+        -18.21
+      ],
+      "rotation_deg": [
+        -2.96,
+        -42.29,
+        -2.4
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Rock_03 (3)",
+      "position": [
+        -3.51,
+        5000.37,
+        -12.16
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        11.218,
+        11.218,
+        11.218
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Rock_03 (2)",
+      "position": [
+        11.9,
+        5000.52,
+        -18.61
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        19.3113,
+        19.3113,
+        19.3113
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Rock_03 (1)",
+      "position": [
+        9.51,
+        5000.52,
+        -5.95
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        5.3924,
+        5.3924,
+        5.3924
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Rock_03 (4)",
+      "position": [
+        13.67,
+        4999.97,
+        1.35
+      ],
+      "rotation_deg": [
+        -0.0,
+        -0.0,
+        13.5
+      ],
+      "scale": [
+        8.5248,
+        8.5248,
+        8.5248
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Rock_03",
+      "position": [
+        9.096,
+        5000.5807,
+        7.125
+      ],
+      "rotation_deg": [
+        0.0,
+        -6.76,
+        11.32
+      ],
+      "scale": [
+        2.3192,
+        2.3192,
+        2.3192
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Rock_02 (1)",
+      "position": [
+        3.164,
+        5000.548,
+        -9.721
+      ],
+      "rotation_deg": [
+        179.63,
+        105.52,
+        -13.24
+      ],
+      "scale": [
+        15.0638,
+        23.7361,
+        15.0638
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Rock_02",
+      "position": [
+        3.959,
+        5000.5968,
+        -7.7609
+      ],
+      "rotation_deg": [
+        10.43,
+        -0.0,
+        -13.49
+      ],
+      "scale": [
+        15.0638,
+        15.0638,
+        15.0638
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Mushroom_02 (1)",
+      "position": [
+        3.692,
+        5000.441,
+        0.683
+      ],
+      "rotation_deg": [
+        -0.0,
+        89.47,
+        -0.0
+      ],
+      "scale": [
+        1.26,
+        1.26,
+        1.26
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Mushroom_02 (2)",
+      "position": [
+        3.0648,
+        5000.597,
+        7.7237
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.13,
+        1.13,
+        1.13
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Mushroom_02 (3)",
+      "position": [
+        -12.7721,
+        5000.4577,
+        0.1735
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Mushroom_02",
+      "position": [
+        8.1447,
+        5000.6114,
+        7.2977
+      ],
+      "rotation_deg": [
+        -0.0,
+        35.32,
+        -0.0
+      ],
+      "scale": [
+        1.2683,
+        1.2683,
+        1.2683
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Tree_03 (2)",
+      "position": [
+        -12.41,
+        5000.25,
+        0.19
+      ],
+      "rotation_deg": [
+        -0.0,
+        83.13,
+        -0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Tree_03 (3)",
+      "position": [
+        6.59,
+        5000.06,
+        -13.47
+      ],
+      "rotation_deg": [
+        3.54,
+        58.79,
+        -0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Tree_03 (1)",
+      "position": [
+        -5.66,
+        5000.25,
+        -1.79
+      ],
+      "rotation_deg": [
+        -118.89,
+        -92.62,
+        -0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Tree_03",
+      "position": [
+        3.36,
+        5000.37,
+        0.84
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Tree_03 (4)",
+      "position": [
+        -12.2,
+        5001.88,
+        -23.79
+      ],
+      "rotation_deg": [
+        -175.21,
+        -169.41,
+        -0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Rock_01",
+      "position": [
+        -26.28,
+        5000.502,
+        -7.74
+      ],
+      "rotation_deg": [
+        26.05,
+        -28.13,
+        -0.0
+      ],
+      "scale": [
+        3.1878,
+        3.1878,
+        3.1878
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Rock_01 (1)",
+      "position": [
+        3.613,
+        5000.457,
+        7.422
+      ],
+      "rotation_deg": [
+        9.11,
+        -2.36,
+        -14.36
+      ],
+      "scale": [
+        1.0793,
+        1.6495,
+        1.0793
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Cylinder",
+      "position": [
+        4.2853,
+        5001.2306,
+        -3.8783
+      ],
+      "rotation_deg": [
+        -90.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        75.0,
+        138.1578,
+        47.5747
+      ],
+      "mesh": "Cylinder",
+      "mesh_file": "Cylinder.obj"
+    },
+    {
+      "object": "Rock_04 (2)",
+      "position": [
+        -3.9749,
+        4999.08,
+        -5.8054
+      ],
+      "rotation_deg": [
+        18.12,
+        1.33,
+        39.86
+      ],
+      "scale": [
+        2.3282,
+        2.3282,
+        2.3282
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Rock_04 (3)",
+      "position": [
+        3.175,
+        5000.369,
+        7.147
+      ],
+      "rotation_deg": [
+        -5.91,
+        22.16,
+        13.66
+      ],
+      "scale": [
+        0.868,
+        0.868,
+        0.868
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Rock_04 (1)",
+      "position": [
+        -4.522,
+        5000.215,
+        5.755
+      ],
+      "rotation_deg": [
+        -19.49,
+        -22.76,
+        0.77
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Rock_04",
+      "position": [
+        8.676,
+        5000.24,
+        6.647
+      ],
+      "rotation_deg": [
+        -0.0,
+        -0.0,
+        37.08
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Grass_01 (9)",
+      "position": [
+        2.756,
+        5000.5941,
+        -8.206
+      ],
+      "rotation_deg": [
+        -0.0,
+        4.93,
+        -0.0
+      ],
+      "scale": [
+        1.6536,
+        1.6536,
+        1.6536
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Grass_01 (3)",
+      "position": [
+        3.111,
+        5000.437,
+        1.005
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.7227,
+        1.7227,
+        1.7227
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Grass_01 (10)",
+      "position": [
+        -12.7976,
+        5000.9625,
+        -9.6767
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.6765,
+        1.6765,
+        1.6765
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Grass_01 (1)",
+      "position": [
+        8.8751,
+        5000.58,
+        7.4327
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Grass_01 (8)",
+      "position": [
+        -5.879,
+        5000.356,
+        -6.2
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.6392,
+        1.6392,
+        1.6392
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Grass_01",
+      "position": [
+        8.3222,
+        5000.58,
+        7.2564
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Grass_01 (6)",
+      "position": [
+        3.2669,
+        5000.6113,
+        7.8453
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.3224,
+        1.3224,
+        1.3224
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Grass_01 (4)",
+      "position": [
+        6.3284,
+        5000.238,
+        -13.3028
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.728,
+        1.728,
+        1.728
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Grass_01 (2)",
+      "position": [
+        -4.178,
+        5000.378,
+        6.064
+      ],
+      "rotation_deg": [
+        -0.74,
+        -23.6,
+        0.73
+      ],
+      "scale": [
+        1.4189,
+        1.4189,
+        1.4189
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Grass_01 (7)",
+      "position": [
+        -5.8821,
+        5000.32,
+        -1.9561
+      ],
+      "rotation_deg": [
+        -0.0,
+        28.02,
+        -0.0
+      ],
+      "scale": [
+        1.5687,
+        1.5687,
+        1.5687
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Grass_01 (5)",
+      "position": [
+        9.6731,
+        5000.259,
+        -4.4342
+      ],
+      "rotation_deg": [
+        -0.0,
+        76.25,
+        -0.0
+      ],
+      "scale": [
+        1.5508,
+        1.5508,
+        1.5508
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Ground_03 (1)",
+      "position": [
+        0.0,
+        5000.0,
+        14.77
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Ground_03",
+      "position": [
+        0.0,
+        5000.0,
+        0.0
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    },
+    {
+      "object": "Ground_03 (2)",
+      "position": [
+        18.69,
+        5000.0,
+        14.77
+      ],
+      "rotation_deg": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mesh": "Combined Mesh (root: scene)",
+      "mesh_file": "Combined_Mesh__root__scene_.obj"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Rock_03",
+      "file": "Rock_03.obj"
+    },
+    {
+      "name": "Rock_04",
+      "file": "Rock_04.obj"
+    },
+    {
+      "name": "Rock_02",
+      "file": "Rock_02.obj"
+    },
+    {
+      "name": "Tree_02",
+      "file": "Tree_02.obj"
+    },
+    {
+      "name": "Branch_01",
+      "file": "Branch_01.obj"
+    },
+    {
+      "name": "Ground_02",
+      "file": "Ground_02.obj"
+    },
+    {
+      "name": "Grass_02",
+      "file": "Grass_02.obj"
+    },
+    {
+      "name": "Ground_03",
+      "file": "Ground_03.obj"
+    },
+    {
+      "name": "Tree_03",
+      "file": "Tree_03.obj"
+    },
+    {
+      "name": "Tree_01",
+      "file": "Tree_01.obj"
+    },
+    {
+      "name": "Mushroom_02",
+      "file": "Mushroom_02.obj"
+    },
+    {
+      "name": "Stump_01",
+      "file": "Stump_01.obj"
+    },
+    {
+      "name": "Grass_01",
+      "file": "Grass_01.obj"
+    },
+    {
+      "name": "Mushroom_01",
+      "file": "Mushroom_01.obj"
+    },
+    {
+      "name": "Ground_01",
+      "file": "Ground_01.obj"
+    },
+    {
+      "name": "Rock_01",
+      "file": "Rock_01.obj"
+    },
+    {
+      "name": "Cylinder",
+      "file": "Cylinder.obj"
+    },
+    {
+      "name": "Innewr",
+      "file": "Innewr.obj"
+    },
+    {
+      "name": "Sphere",
+      "file": "Sphere.obj"
+    },
+    {
+      "name": "Combined Mesh (root: scene)",
+      "file": "Combined_Mesh__root__scene_.obj"
+    }
+  ],
+  "textures": [
+    {
+      "name": "Lightmap-10_comp_dir",
+      "file": "Lightmap-10_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-0_comp_light",
+      "file": "Lightmap-0_comp_light.png"
+    },
+    {
+      "name": "Lightmap-24_comp_dir",
+      "file": "Lightmap-24_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-37_comp_dir",
+      "file": "Lightmap-37_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-7_comp_light",
+      "file": "Lightmap-7_comp_light.png"
+    },
+    {
+      "name": "Lightmap-30_comp_light",
+      "file": "Lightmap-30_comp_light.png"
+    },
+    {
+      "name": "Lightmap-29_comp_dir",
+      "file": "Lightmap-29_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-15_comp_dir",
+      "file": "Lightmap-15_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-35_comp_dir",
+      "file": "Lightmap-35_comp_dir.png"
+    },
+    {
+      "name": "NaturePackLite_Texture_01",
+      "file": "NaturePackLite_Texture_01.png"
+    },
+    {
+      "name": "FakeGlow",
+      "file": "FakeGlow.png"
+    },
+    {
+      "name": "Lightmap-6_comp_light",
+      "file": "Lightmap-6_comp_light.png"
+    },
+    {
+      "name": "Lightmap-12_comp_light",
+      "file": "Lightmap-12_comp_light.png"
+    },
+    {
+      "name": "Lightmap-22_comp_light",
+      "file": "Lightmap-22_comp_light.png"
+    },
+    {
+      "name": "Lightmap-2_comp_light",
+      "file": "Lightmap-2_comp_light.png"
+    },
+    {
+      "name": "Lightmap-9_comp_light",
+      "file": "Lightmap-9_comp_light.png"
+    },
+    {
+      "name": "Lightmap-19_comp_dir",
+      "file": "Lightmap-19_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-32_comp_light",
+      "file": "Lightmap-32_comp_light.png"
+    },
+    {
+      "name": "Lightmap-5_comp_dir",
+      "file": "Lightmap-5_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-7_comp_dir",
+      "file": "Lightmap-7_comp_dir.png"
+    },
+    {
+      "name": "DarkerMetal",
+      "file": "DarkerMetal.png"
+    },
+    {
+      "name": "Lightmap-18_comp_dir",
+      "file": "Lightmap-18_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-34_comp_dir",
+      "file": "Lightmap-34_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-33_comp_dir",
+      "file": "Lightmap-33_comp_dir.png"
+    },
+    {
+      "name": "Metal015_1K_Displacement",
+      "file": "Metal015_1K_Displacement.png"
+    },
+    {
+      "name": "Lightmap-11_comp_dir",
+      "file": "Lightmap-11_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-31_comp_light",
+      "file": "Lightmap-31_comp_light.png"
+    },
+    {
+      "name": "Lightmap-8_comp_light",
+      "file": "Lightmap-8_comp_light.png"
+    },
+    {
+      "name": "Lightmap-35_comp_light",
+      "file": "Lightmap-35_comp_light.png"
+    },
+    {
+      "name": "Lightmap-4_comp_dir",
+      "file": "Lightmap-4_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-18_comp_light",
+      "file": "Lightmap-18_comp_light.png"
+    },
+    {
+      "name": "Lightmap-17_comp_dir",
+      "file": "Lightmap-17_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-14_comp_light",
+      "file": "Lightmap-14_comp_light.png"
+    },
+    {
+      "name": "Lightmap-4_comp_light",
+      "file": "Lightmap-4_comp_light.png"
+    },
+    {
+      "name": "Lightmap-20_comp_dir",
+      "file": "Lightmap-20_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-21_comp_dir",
+      "file": "Lightmap-21_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-3_comp_dir",
+      "file": "Lightmap-3_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-16_comp_light",
+      "file": "Lightmap-16_comp_light.png"
+    },
+    {
+      "name": "Lightmap-23_comp_light",
+      "file": "Lightmap-23_comp_light.png"
+    },
+    {
+      "name": "Lightmap-10_comp_light",
+      "file": "Lightmap-10_comp_light.png"
+    },
+    {
+      "name": "Lightmap-34_comp_light",
+      "file": "Lightmap-34_comp_light.png"
+    },
+    {
+      "name": "Lightmap-22_comp_dir",
+      "file": "Lightmap-22_comp_dir.png"
+    },
+    {
+      "name": "Metal015_1K_Normal",
+      "file": "Metal015_1K_Normal.png"
+    },
+    {
+      "name": "Lightmap-24_comp_light",
+      "file": "Lightmap-24_comp_light.png"
+    },
+    {
+      "name": "Lightmap-9_comp_dir",
+      "file": "Lightmap-9_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-28_comp_dir",
+      "file": "Lightmap-28_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-28_comp_light",
+      "file": "Lightmap-28_comp_light.png"
+    },
+    {
+      "name": "Lightmap-29_comp_light",
+      "file": "Lightmap-29_comp_light.png"
+    },
+    {
+      "name": "Lightmap-31_comp_dir",
+      "file": "Lightmap-31_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-21_comp_light",
+      "file": "Lightmap-21_comp_light.png"
+    },
+    {
+      "name": "Lightmap-36_comp_light",
+      "file": "Lightmap-36_comp_light.png"
+    },
+    {
+      "name": "Lightmap-1_comp_dir",
+      "file": "Lightmap-1_comp_dir.png"
+    },
+    {
+      "name": "Metal015_1K_Color",
+      "file": "Metal015_1K_Color.png"
+    },
+    {
+      "name": "Lightmap-36_comp_dir",
+      "file": "Lightmap-36_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-8_comp_dir",
+      "file": "Lightmap-8_comp_dir.png"
+    },
+    {
+      "name": "lowerQualityGradient",
+      "file": "lowerQualityGradient.png"
+    },
+    {
+      "name": "Lightmap-33_comp_light",
+      "file": "Lightmap-33_comp_light.png"
+    },
+    {
+      "name": "Lightmap-16_comp_dir",
+      "file": "Lightmap-16_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-15_comp_light",
+      "file": "Lightmap-15_comp_light.png"
+    },
+    {
+      "name": "Lightmap-26_comp_light",
+      "file": "Lightmap-26_comp_light.png"
+    },
+    {
+      "name": "Lightmap-19_comp_light",
+      "file": "Lightmap-19_comp_light.png"
+    },
+    {
+      "name": "Lightmap-0_comp_dir",
+      "file": "Lightmap-0_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-32_comp_dir",
+      "file": "Lightmap-32_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-5_comp_light",
+      "file": "Lightmap-5_comp_light.png"
+    },
+    {
+      "name": "Lightmap-26_comp_dir",
+      "file": "Lightmap-26_comp_dir.png"
+    },
+    {
+      "name": "Gradient 1",
+      "file": "Gradient_1.png"
+    },
+    {
+      "name": "Lightmap-14_comp_dir",
+      "file": "Lightmap-14_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-12_comp_dir",
+      "file": "Lightmap-12_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-27_comp_dir",
+      "file": "Lightmap-27_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-30_comp_dir",
+      "file": "Lightmap-30_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-1_comp_light",
+      "file": "Lightmap-1_comp_light.png"
+    },
+    {
+      "name": "Lightmap-11_comp_light",
+      "file": "Lightmap-11_comp_light.png"
+    },
+    {
+      "name": "Lightmap-37_comp_light",
+      "file": "Lightmap-37_comp_light.png"
+    },
+    {
+      "name": "Lightmap-13_comp_dir",
+      "file": "Lightmap-13_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-6_comp_dir",
+      "file": "Lightmap-6_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-2_comp_dir",
+      "file": "Lightmap-2_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-17_comp_light",
+      "file": "Lightmap-17_comp_light.png"
+    },
+    {
+      "name": "Lightmap-13_comp_light",
+      "file": "Lightmap-13_comp_light.png"
+    },
+    {
+      "name": "Lightmap-27_comp_light",
+      "file": "Lightmap-27_comp_light.png"
+    },
+    {
+      "name": "Lightmap-3_comp_light",
+      "file": "Lightmap-3_comp_light.png"
+    },
+    {
+      "name": "Lightmap-23_comp_dir",
+      "file": "Lightmap-23_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-25_comp_light",
+      "file": "Lightmap-25_comp_light.png"
+    },
+    {
+      "name": "Lightmap-25_comp_dir",
+      "file": "Lightmap-25_comp_dir.png"
+    },
+    {
+      "name": "Lightmap-20_comp_light",
+      "file": "Lightmap-20_comp_light.png"
+    }
+  ]
+}

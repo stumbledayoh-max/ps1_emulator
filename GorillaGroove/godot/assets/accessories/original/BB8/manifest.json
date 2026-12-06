@@ -1,0 +1,32 @@
+{
+  "objects": [
+    {
+      "object": "BB8",
+      "position": [
+        0.0,
+        0.75,
+        0.0
+      ],
+      "rotation_deg": [
+        -90.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        25.0,
+        25.0,
+        25.0
+      ],
+      "mesh": "bb8",
+      "mesh_file": "bb8.obj",
+      "material": "20"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "bb8",
+      "file": "bb8.obj"
+    }
+  ],
+  "textures": []
+}

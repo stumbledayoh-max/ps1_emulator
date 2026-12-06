@@ -1,0 +1,14 @@
+{
+  "androidFileName": "Hard Hat_android",
+  "pcFileName": "Hard Hat_pc",
+  "descriptor": {
+    "objectName": "Hard Hat",
+    "author": "Technical",
+    "description": "Construction"
+  },
+  "config": {
+    "customColors": false,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 9
+}

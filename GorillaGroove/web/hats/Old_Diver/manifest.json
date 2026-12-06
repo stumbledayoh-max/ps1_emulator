@@ -1,0 +1,45 @@
+{
+  "objects": [
+    {
+      "object": "model",
+      "position": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "rotation_deg": [
+        -180.0,
+        180.0,
+        0.0
+      ],
+      "scale": [
+        1.1,
+        0.8,
+        1.0
+      ],
+      "mesh": "g 0_0_0_helmet",
+      "mesh_file": "g_0_0_0_helmet.obj",
+      "material": "Diver"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "g 0_0_0_helmet",
+      "file": "g_0_0_0_helmet.obj"
+    }
+  ],
+  "textures": [
+    {
+      "name": "DefaultMaterial_normal",
+      "file": "DefaultMaterial_normal.png"
+    },
+    {
+      "name": "DefaultMaterial_roughness",
+      "file": "DefaultMaterial_roughness.png"
+    },
+    {
+      "name": "DefaultMaterial_albedo",
+      "file": "DefaultMaterial_albedo.png"
+    }
+  ]
+}

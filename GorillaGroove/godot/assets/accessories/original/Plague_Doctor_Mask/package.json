@@ -1,0 +1,14 @@
+{
+  "androidFileName": "Plague Doctor Mask_android",
+  "pcFileName": "Plague Doctor Mask_pc",
+  "descriptor": {
+    "objectName": "Plague Doctor Mask",
+    "author": "Technical",
+    "description": "Cough Cough"
+  },
+  "config": {
+    "customColors": false,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 1
+}

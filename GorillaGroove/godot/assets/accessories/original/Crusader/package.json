@@ -1,0 +1,14 @@
+{
+  "androidFileName": "Crusader_android",
+  "pcFileName": "Crusader_pc",
+  "descriptor": {
+    "objectName": "Crusader",
+    "author": "Technical",
+    "description": "parry this you filthy casual"
+  },
+  "config": {
+    "customColors": false,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 1
+}

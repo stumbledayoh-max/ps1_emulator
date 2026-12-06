@@ -1,0 +1,245 @@
+{
+  "objects": [
+    {
+      "object": "g Line010",
+      "position": [
+        0.03,
+        -0.5,
+        0.0
+      ],
+      "rotation_deg": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "mesh": "g Line010",
+      "mesh_file": "g_Line010.obj",
+      "material": "Hard Hat"
+    },
+    {
+      "object": "g Rectangle013",
+      "position": [
+        0.03,
+        -0.5,
+        0.0
+      ],
+      "rotation_deg": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "mesh": "g Rectangle013",
+      "mesh_file": "g_Rectangle013.obj",
+      "material": "Hard Hat"
+    },
+    {
+      "object": "g Plane005",
+      "position": [
+        0.03,
+        -0.5,
+        0.0
+      ],
+      "rotation_deg": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "mesh": "g Plane005",
+      "mesh_file": "g_Plane005.obj",
+      "material": "Hard Hat"
+    },
+    {
+      "object": "g Plane006",
+      "position": [
+        0.03,
+        -0.5,
+        0.0
+      ],
+      "rotation_deg": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "mesh": "g Plane006",
+      "mesh_file": "g_Plane006.obj",
+      "material": "Hard Hat"
+    },
+    {
+      "object": "g Plane009",
+      "position": [
+        0.03,
+        -0.5,
+        0.0
+      ],
+      "rotation_deg": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "mesh": "g Plane009",
+      "mesh_file": "g_Plane009.obj",
+      "material": "Hard Hat"
+    },
+    {
+      "object": "g Plane008",
+      "position": [
+        0.03,
+        -0.5,
+        0.0
+      ],
+      "rotation_deg": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "mesh": "g Plane008",
+      "mesh_file": "g_Plane008.obj",
+      "material": "Hard Hat"
+    },
+    {
+      "object": "g Line009",
+      "position": [
+        0.03,
+        -0.5,
+        0.0
+      ],
+      "rotation_deg": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "mesh": "g Line009",
+      "mesh_file": "g_Line009.obj",
+      "material": "Hard Hat"
+    },
+    {
+      "object": "g default",
+      "position": [
+        0.03,
+        -0.5,
+        0.0
+      ],
+      "rotation_deg": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "mesh": "g default",
+      "mesh_file": "g_default.obj",
+      "material": "Hard Hat"
+    },
+    {
+      "object": "g Rectangle009",
+      "position": [
+        0.03,
+        -0.5,
+        0.0
+      ],
+      "rotation_deg": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "mesh": "g Rectangle009",
+      "mesh_file": "g_Rectangle009.obj",
+      "material": "Hard Hat"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "g default",
+      "file": "g_default.obj"
+    },
+    {
+      "name": "g Plane008",
+      "file": "g_Plane008.obj"
+    },
+    {
+      "name": "g Plane006",
+      "file": "g_Plane006.obj"
+    },
+    {
+      "name": "g Plane005",
+      "file": "g_Plane005.obj"
+    },
+    {
+      "name": "g Line009",
+      "file": "g_Line009.obj"
+    },
+    {
+      "name": "g Rectangle009",
+      "file": "g_Rectangle009.obj"
+    },
+    {
+      "name": "g Line010",
+      "file": "g_Line010.obj"
+    },
+    {
+      "name": "g Plane009",
+      "file": "g_Plane009.obj"
+    },
+    {
+      "name": "g Rectangle013",
+      "file": "g_Rectangle013.obj"
+    }
+  ],
+  "textures": [
+    {
+      "name": "DefaultMaterial_albedo",
+      "file": "DefaultMaterial_albedo.png"
+    },
+    {
+      "name": "DefaultMaterial_roughness",
+      "file": "DefaultMaterial_roughness.png"
+    },
+    {
+      "name": "DefaultMaterial_normal",
+      "file": "DefaultMaterial_normal.png"
+    }
+  ]
+}

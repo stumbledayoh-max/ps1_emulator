@@ -1,0 +1,14 @@
+{
+  "androidFileName": "Master Chief Helmet_android",
+  "pcFileName": "Master Chief Helmet_pc",
+  "descriptor": {
+    "objectName": "Master Chief Helmet",
+    "author": "Technical",
+    "description": "John-177"
+  },
+  "config": {
+    "customColors": false,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 2
+}

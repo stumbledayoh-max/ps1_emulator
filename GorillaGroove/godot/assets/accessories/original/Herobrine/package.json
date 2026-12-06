@@ -1,0 +1,14 @@
+{
+  "androidFileName": "Herobrine_android",
+  "pcFileName": "Herobrine_pc",
+  "descriptor": {
+    "objectName": "Herobrine",
+    "author": "Technical",
+    "description": "Minecraft"
+  },
+  "config": {
+    "customColors": true,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 1
+}

@@ -1,0 +1,14 @@
+{
+  "androidFileName": "Thor Helmet_android",
+  "pcFileName": "Thor Helmet_pc",
+  "descriptor": {
+    "objectName": "Thor Helmet",
+    "author": "Technical",
+    "description": "Ragnarok"
+  },
+  "config": {
+    "customColors": false,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 1
+}

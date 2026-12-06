@@ -1,0 +1,14 @@
+{
+  "androidFileName": "Crown_android",
+  "pcFileName": "Crown_pc",
+  "descriptor": {
+    "objectName": "Crown",
+    "author": "Technical",
+    "description": "Among Us"
+  },
+  "config": {
+    "customColors": false,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 1
+}

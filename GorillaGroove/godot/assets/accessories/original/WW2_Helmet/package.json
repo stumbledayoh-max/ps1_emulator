@@ -1,0 +1,14 @@
+{
+  "androidFileName": "WW2 Helmet_android",
+  "pcFileName": "WW2 Helmet_pc",
+  "descriptor": {
+    "objectName": "WW2 Helmet",
+    "author": "Technical",
+    "description": "Nazi"
+  },
+  "config": {
+    "customColors": false,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 1
+}

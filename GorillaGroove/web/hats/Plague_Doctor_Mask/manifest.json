@@ -1,0 +1,37 @@
+{
+  "objects": [
+    {
+      "object": "default",
+      "position": [
+        -0.7,
+        -1.2,
+        0.0
+      ],
+      "rotation_deg": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "scale": [
+        7.5,
+        7.5,
+        7.5
+      ],
+      "mesh": "default",
+      "mesh_file": "default.obj",
+      "material": "Plague Doctor Mask"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "default",
+      "file": "default.obj"
+    }
+  ],
+  "textures": [
+    {
+      "name": "eccoloAlbedo",
+      "file": "eccoloAlbedo.png"
+    }
+  ]
+}

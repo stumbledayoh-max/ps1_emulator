@@ -1,0 +1,57 @@
+{
+  "objects": [
+    {
+      "object": "Cone",
+      "position": [
+        -21.6859,
+        -0.3,
+        4.35
+      ],
+      "rotation_deg": [
+        -90.0,
+        0.0,
+        -180.0
+      ],
+      "scale": [
+        26.4874,
+        26.4874,
+        20.0
+      ],
+      "mesh": "Cone",
+      "mesh_file": "Cone.obj",
+      "material": "Party Cone"
+    },
+    {
+      "object": "Sphere",
+      "position": [
+        -21.6635,
+        2.2718,
+        4.3305
+      ],
+      "rotation_deg": [
+        -90.0,
+        0.0,
+        -180.0
+      ],
+      "scale": [
+        5.3901,
+        5.3901,
+        5.3901
+      ],
+      "mesh": "Sphere",
+      "mesh_file": "Sphere.obj",
+      "material": "Party Top"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Cone",
+      "file": "Cone.obj"
+    },
+    {
+      "name": "Sphere",
+      "file": "Sphere.obj"
+    }
+  ],
+  "textures": []
+}

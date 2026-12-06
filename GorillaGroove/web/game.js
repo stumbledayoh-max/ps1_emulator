@@ -33,7 +33,7 @@ function loadProfile() {
     const p = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (p && p.id) return p;
   } catch (e) { /* save corrompido: cria novo */ }
-  return { id: genId(), name: 'Gorila', color: COLOR_PRESETS[0].css, bananas: 0, matches: 0 };
+  return { id: genId(), name: 'Gorila', color: COLOR_PRESETS[0].css, hat: '', bananas: 0, matches: 0 };
 }
 let profile = loadProfile();
 function saveProfile() { localStorage.setItem(SAVE_KEY, JSON.stringify(profile)); }
@@ -152,6 +152,84 @@ function segment(r, len, material) {
   return m;
 }
 
+/* ----- Loader OBJ mínimo (malhas originais extraídas dos .gtmap/.hat) ----- */
+function parseOBJ(text) {
+  const pos = [], norm = [], idx = [];
+  const lines = text.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (line.startsWith('v ')) {
+      const p = line.split(/\s+/);
+      pos.push(parseFloat(p[1]), parseFloat(p[2]), parseFloat(p[3]));
+    } else if (line.startsWith('vn ')) {
+      const p = line.split(/\s+/);
+      norm.push(parseFloat(p[1]), parseFloat(p[2]), parseFloat(p[3]));
+    } else if (line.startsWith('f ')) {
+      const parts = line.split(/\s+/).slice(1);
+      for (let j = 1; j < parts.length - 1; j++) {
+        [parts[0], parts[j], parts[j + 1]].forEach(v => {
+          idx.push(parseInt(v.split('/')[0], 10) - 1);
+        });
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  if (norm.length === pos.length) geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+  else geo.computeVertexNormals();
+  geo.setIndex(idx);
+  return geo;
+}
+
+async function fetchJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function fetchText(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.text();
+}
+
+/* Carrega um pacote original (mapa ou chapéu): manifest.json + .obj */
+async function loadOriginalPackage(baseUrl) {
+  const manifest = await fetchJSON(baseUrl + '/manifest.json');
+  const group = new THREE.Group();
+  const objs = manifest.objects || [];
+  let minY = Infinity;
+  objs.forEach(o => { minY = Math.min(minY, (o.position || [0, 0, 0])[1]); });
+  if (!isFinite(minY)) minY = 0;
+  const cache = {};
+  for (const o of objs) {
+    if (!o.mesh_file) continue;
+    try {
+      if (!cache[o.mesh_file]) cache[o.mesh_file] = parseOBJ(await fetchText(baseUrl + '/' + o.mesh_file));
+      const mesh = new THREE.Mesh(cache[o.mesh_file], mat(0xbfb8ad, 0.9));
+      const p = o.position || [0, 0, 0], r = o.rotation_deg || [0, 0, 0], s = o.scale || [1, 1, 1];
+      mesh.position.set(p[0], p[1] - minY, -p[2]); // Unity -> Three (espelha Z)
+      mesh.rotation.set(THREE.MathUtils.degToRad(r[0]), THREE.MathUtils.degToRad(-r[1]), THREE.MathUtils.degToRad(r[2]));
+      mesh.scale.set(s[0], s[1], s[2]);
+      group.add(mesh);
+    } catch (e) { console.warn('falha ao carregar', o.mesh_file, e); }
+  }
+  return group;
+}
+
+/* Chapéu original no gorila (carrega assíncrono e anexa na cabeça) */
+async function attachHat(gorilla, hatName) {
+  if (!hatName) return;
+  try {
+    const hat = await loadOriginalPackage('hats/' + hatName);
+    // O chapéu original extraído tem escala Unity (muito grande).
+    // O BB8 tem scale [25,25,25] no manifest, mas o .obj já está em unidades Unity.
+    // Ajusta para caber na cabeça do gorila (escala ~0.35, posição ~2.02)
+    hat.scale.setScalar(0.35);
+    hat.position.set(0, 2.02, 0);
+    gorilla.add(hat);
+  } catch (e) { console.warn('chapéu não carregou:', hatName, e); }
+}
+
 /* ----- Fábrica de gorila (corpo + braços com IK) ----- */
 function makeGorilla(colorCss) {
   const g = new THREE.Group();
@@ -214,8 +292,37 @@ function placeSegment(mesh, fromWorld, toWorld) {
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirLocal);
 }
 
-/* ----- Mapas (recriados em código, sem arquivos externos) ----- */
-function buildMap(name) {
+/* ----- Mapas ORIGINAIS (extraídos dos .gtmap) com fallback procedural ----- */
+async function buildMap(name) {
+  // 1) Tenta o mapa original (malhas .obj + manifest.json)
+  if (ORIGINAL_MAPS[name]) {
+    try {
+      const original = await loadOriginalPackage('maps/original/' + name);
+      scene.add(original);
+      scene.background = new THREE.Color(0x87b5d6);
+      scene.fog = new THREE.Fog(0x87b5d6, 40, 110);
+      spawnBananas();
+      return;
+    } catch (e) {
+      console.warn('mapa original falhou, usando procedural:', e);
+    }
+  }
+  // 2) Fallback procedural
+  buildProceduralMap(name);
+}
+
+function spawnBananas() {
+  bananas = [];
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  for (let i = 0; i < 8; i++) {
+    const b = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.06, 8, 14, Math.PI * 1.2), mat(0xffd926, 0.5));
+    b.position.set(rnd(-20, 20), 0.5, rnd(-20, 20));
+    b.rotation.set(1.2, 0, 0.3);
+    scene.add(b); bananas.push(b);
+  }
+}
+
+function buildProceduralMap(name) {
   const world = new THREE.Group();
   const rnd = (a, b) => a + Math.random() * (b - a);
   const box = (w, h, d, x, y, z, color) => {
@@ -345,6 +452,7 @@ function startGame(online, room) {
   player = makeGorilla(profile.color);
   player.position.set(0, 0.5, 0);
   scene.add(player);
+  attachHat(player, profile.hat); // chapéu original do Gorilla Tag 🎩
   playerParts = player;
   velocity = new THREE.Vector3(0, 0, 0);
   handTargets = [new THREE.Vector3(), new THREE.Vector3()];

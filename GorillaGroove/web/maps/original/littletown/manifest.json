@@ -1,0 +1,144 @@
+{
+  "objects": [
+    {
+      "object": "Inner",
+      "position": [
+        -4.04,
+        5004.1956,
+        1.52
+      ],
+      "rotation_deg": [
+        -90.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        75.0,
+        138.1578,
+        40.7143
+      ],
+      "mesh": "Innewr",
+      "mesh_file": "Innewr.obj",
+      "material": "Metal"
+    },
+    {
+      "object": "default",
+      "position": [
+        0.0,
+        5000.0,
+        0.0
+      ],
+      "rotation_deg": [
+        -0.0,
+        -0.0,
+        -0.0
+      ],
+      "scale": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "mesh": "default",
+      "mesh_file": "default.obj",
+      "material": "ColorMaterial16"
+    },
+    {
+      "object": "FakeSkybox",
+      "position": [
+        0.0,
+        5000.0,
+        0.0
+      ],
+      "rotation_deg": [
+        -180.0,
+        180.0,
+        -0.0
+      ],
+      "scale": [
+        750.0,
+        750.0,
+        750.0
+      ],
+      "mesh": "Sphere",
+      "mesh_file": "Sphere.obj",
+      "material": "Skybox"
+    },
+    {
+      "object": "Cylinder",
+      "position": [
+        -4.04,
+        5004.6296,
+        1.52
+      ],
+      "rotation_deg": [
+        -90.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        75.0,
+        138.1578,
+        47.5747
+      ],
+      "mesh": "Cylinder",
+      "mesh_file": "Cylinder.obj",
+      "material": "Hologram"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "default",
+      "file": "default.obj"
+    },
+    {
+      "name": "Cylinder",
+      "file": "Cylinder.obj"
+    },
+    {
+      "name": "Innewr",
+      "file": "Innewr.obj"
+    },
+    {
+      "name": "Sphere",
+      "file": "Sphere.obj"
+    }
+  ],
+  "textures": [
+    {
+      "name": "Lightmap-0_comp_light",
+      "file": "Lightmap-0_comp_light.png"
+    },
+    {
+      "name": "FakeGlow",
+      "file": "FakeGlow.png"
+    },
+    {
+      "name": "DarkerMetal",
+      "file": "DarkerMetal.png"
+    },
+    {
+      "name": "Metal015_1K_Displacement",
+      "file": "Metal015_1K_Displacement.png"
+    },
+    {
+      "name": "Metal015_1K_Normal",
+      "file": "Metal015_1K_Normal.png"
+    },
+    {
+      "name": "Lightmap-0_comp_dir",
+      "file": "Lightmap-0_comp_dir.png"
+    },
+    {
+      "name": "Metal015_1K_Color",
+      "file": "Metal015_1K_Color.png"
+    },
+    {
+      "name": "lowerQualityGradient",
+      "file": "lowerQualityGradient.png"
+    },
+    {
+      "name": "Gradient 1",
+      "file": "Gradient_1.png"
+    }
+  ]
+}

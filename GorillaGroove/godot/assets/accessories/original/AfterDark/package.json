@@ -1,0 +1,14 @@
+{
+  "androidFileName": "AfterDark_android",
+  "pcFileName": "AfterDark_pc",
+  "descriptor": {
+    "objectName": "AfterDark",
+    "author": "Technical",
+    "description": "Minecraft"
+  },
+  "config": {
+    "customColors": true,
+    "disableInPublicLobbies": false
+  },
+  "manifest_objects": 1
+}

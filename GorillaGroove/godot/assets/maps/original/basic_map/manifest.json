@@ -1,0 +1,120 @@
+{
+  "objects": [
+    {
+      "object": "Inner",
+      "position": [
+        0.0,
+        5000.4066,
+        0.0
+      ],
+      "rotation_deg": [
+        -90.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        92.3256,
+        92.3256,
+        50.1197
+      ],
+      "mesh": "Innewr",
+      "mesh_file": "Innewr.obj"
+    },
+    {
+      "object": "FakeSkybox",
+      "position": [
+        0.0,
+        5000.0,
+        0.0
+      ],
+      "rotation_deg": [
+        -180.0,
+        180.0,
+        -0.0
+      ],
+      "scale": [
+        750.0,
+        750.0,
+        750.0
+      ],
+      "mesh": "Sphere",
+      "mesh_file": "Sphere.obj"
+    },
+    {
+      "object": "Cylinder",
+      "position": [
+        0.0,
+        5000.8406,
+        0.0
+      ],
+      "rotation_deg": [
+        -90.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        92.3256,
+        92.3256,
+        58.5648
+      ],
+      "mesh": "Cylinder",
+      "mesh_file": "Cylinder.obj"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Cylinder",
+      "file": "Cylinder.obj"
+    },
+    {
+      "name": "Innewr",
+      "file": "Innewr.obj"
+    },
+    {
+      "name": "Sphere",
+      "file": "Sphere.obj"
+    }
+  ],
+  "textures": [
+    {
+      "name": "FakeGlow",
+      "file": "FakeGlow.png"
+    },
+    {
+      "name": "DarkerMetal",
+      "file": "DarkerMetal.png"
+    },
+    {
+      "name": "Metal015_1K_Displacement",
+      "file": "Metal015_1K_Displacement.png"
+    },
+    {
+      "name": "Floor_Normal",
+      "file": "Floor_Normal.png"
+    },
+    {
+      "name": "ground_stony_1711_2123_Small_2",
+      "file": "ground_stony_1711_2123_Small_2.png"
+    },
+    {
+      "name": "Metal015_1K_Normal",
+      "file": "Metal015_1K_Normal.png"
+    },
+    {
+      "name": "Metal015_1K_Color",
+      "file": "Metal015_1K_Color.png"
+    },
+    {
+      "name": "lowerQualityGradient",
+      "file": "lowerQualityGradient.png"
+    },
+    {
+      "name": "Floor",
+      "file": "Floor.png"
+    },
+    {
+      "name": "Gradient 1",
+      "file": "Gradient_1.png"
+    }
+  ]
+}

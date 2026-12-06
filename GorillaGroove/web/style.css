@@ -45,6 +45,8 @@ select option { color: #111; }
 .color-dot:hover { transform: scale(1.15); }
 .color-dot.selected { border-color: #fff; transform: scale(1.18); box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
 .locked-note { margin-top: 10px; font-size: 13px; color: #9aa5a0; background: rgba(255,255,255,.06); border-radius: 8px; padding: 7px 10px; }
+.map-previews { display: flex; gap: 8px; margin-top: 8px; }
+.map-previews img { width: calc(33.3% - 6px); border-radius: 10px; border: 2px solid rgba(255,255,255,.25); aspect-ratio: 1; object-fit: cover; }
 
 .big-btn { display: block; width: 100%; border: none; border-radius: 16px; padding: 16px; font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 10px; transition: transform .12s, filter .15s; box-shadow: 0 6px 0 rgba(0,0,0,.35); }
 .big-btn:hover { filter: brightness(1.12); transform: translateY(-2px); }

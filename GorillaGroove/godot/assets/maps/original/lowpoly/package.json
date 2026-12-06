@@ -1,0 +1,28 @@
+{
+  "androidFileName": "LowPolyMap_android",
+  "pcFileName": "LowPolyMap_pc",
+  "descriptor": {
+    "objectName": "LowPolyMap",
+    "author": "Technical",
+    "description": "My first map"
+  },
+  "config": {
+    "imagePath": "preview.png",
+    "cubemapImagePath": "preview_cubemap.png",
+    "spawnPoints": [
+      "SpawnPoint00",
+      "SpawnPoint01",
+      "SpawnPoint02",
+      "SpawnPoint03",
+      "SpawnPoint04"
+    ],
+    "mapColor": {
+      "r": 0.25068438053131104,
+      "g": 0.4220679998397827,
+      "b": 0.6291593313217163,
+      "a": 1.0
+    },
+    "gravity": -9.800000190734863
+  },
+  "manifest_objects": 73
+}

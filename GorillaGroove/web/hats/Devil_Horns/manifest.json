@@ -1,0 +1,57 @@
+{
+  "objects": [
+    {
+      "object": "Cylinder.002",
+      "position": [
+        -21.715,
+        0.95,
+        4.35
+      ],
+      "rotation_deg": [
+        -90.0,
+        0.0,
+        -180.0
+      ],
+      "scale": [
+        7.3156,
+        7.3156,
+        7.3156
+      ],
+      "mesh": "Cylinder.002",
+      "mesh_file": "Cylinder.002.obj",
+      "material": "Red"
+    },
+    {
+      "object": "Plane",
+      "position": [
+        -20.1609,
+        0.1879,
+        4.35
+      ],
+      "rotation_deg": [
+        -90.0,
+        0.0,
+        -180.0
+      ],
+      "scale": [
+        20.0,
+        8.045,
+        20.0
+      ],
+      "mesh": "Plane",
+      "mesh_file": "Plane.obj",
+      "material": "Black"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Cylinder.002",
+      "file": "Cylinder.002.obj"
+    },
+    {
+      "name": "Plane",
+      "file": "Plane.obj"
+    }
+  ],
+  "textures": []
+}
