@@ -91,6 +91,29 @@
     <div id="script-body"></div>
   </div>
 </div>
+<div id="build-modal" class="hidden">
+  <div class="modal-box small">
+    <div class="modal-head">
+      <span>Compilar no GitHub</span>
+      <button id="build-close">Fechar</button>
+    </div>
+    <div class="build-body">
+      <label>Alvo
+        <select id="build-alvo"><option value="psp">PSP (EBOOT.PBP)</option><option value="ps2">PS2 (ELF)</option></select>
+      </label>
+      <label>Repositório <input id="build-repo" value="stumbledayoh-max/ps1_emulator"></label>
+      <label>Branch (ref) <input id="build-ref" value="main"></label>
+      <label>Token do GitHub <input id="build-token" type="password" autocomplete="off" placeholder="github_pat_..."></label>
+      <p class="hint">O token fica só neste navegador (localStorage) e é usado apenas para api.github.com.
+        Permissão necessária: <b>Actions: write</b> neste repositório. <br>
+        <b>Atenção:</b> o repositório é público, então o projeto enviado fica visível no log do run.</p>
+      <div class="row-tools"><button id="build-go">Compilar</button></div>
+      <pre id="build-status">pronto para compilar</pre>
+      <p id="build-link"></p>
+    </div>
+  </div>
+</div>
+<script src="build.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

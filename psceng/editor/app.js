@@ -425,7 +425,7 @@ function renderStmts(container, list, names) {
 
 const MENUS = {
   cena: [["Nova cena", newScene], ["Excluir nó selecionado", deleteNode], ["Duplicar nó", duplicateNode]],
-  projeto: [["Configurações: nome do projeto", renameProject], ["Exportar projeto (.json)", exportProject], ["Importar projeto (.json)", () => $("#file-in").click()], ["Importar textura (PNG)", () => $("#img-in").click()], ["Alvo: PSP (480×272)", () => out("Alvo PSP: use --target psp no CLI.")], ["Alvo: PS2 (640×448)", () => out("Alvo PS2: use --target ps2 no CLI.")]],
+  projeto: [["Configurações: nome do projeto", renameProject], ["Exportar projeto (.json)", exportProject], ["Importar projeto (.json)", () => $("#file-in").click()], ["Importar textura (PNG)", () => $("#img-in").click()], ["Compilar no GitHub (PSP/PS2)…", openBuild], ["Alvo: PSP (480×272)", () => out("Alvo PSP: use --target psp no CLI.")], ["Alvo: PS2 (640×448)", () => out("Alvo PS2: use --target ps2 no CLI.")]],
   depurar: [["Executar prévia", play], ["Parar prévia", stop], ["Compilar e rodar no PC (CLI: psceng run)", () => out("Use: python3 psceng/cli/psceng.py run <projeto>.json", "ok")]],
   editor: [["Restaurar projeto de exemplo", () => { project = defaultProject(); sceneName = "main"; selId = null; changed(); out("Projeto de exemplo restaurado."); }], ["Limpar saída", () => ($("#output").textContent = "")]],
   ajuda: [["Atalhos: arraste (2D: pan com botão direito; 3D: girar com esquerdo)", () => {}], ["Sobre PsEng", () => out("PsEng — engine para PSP e PS2 (protótipo).")]],
@@ -797,4 +797,43 @@ resize();
 out("PsEng editor pronto. Projeto: " + project.name);
 setMode("2d");
 renderAll();
+/* ---- Compilar no GitHub (ver build.js) ---- */
+function openBuild() {
+  const B = window.PsEngBuild;
+  $("#build-repo").value = localStorage.getItem(B.LS_REPO) || "stumbledayoh-max/ps1_emulator";
+  $("#build-ref").value = localStorage.getItem(B.LS_REF) || "main";
+  $("#build-token").value = localStorage.getItem(B.LS_TOKEN) || "";
+  $("#build-status").textContent = "pronto para compilar";
+  $("#build-link").innerHTML = "";
+  $("#build-modal").classList.remove("hidden");
+}
+$("#build-close").onclick = () => $("#build-modal").classList.add("hidden");
+$("#build-go").onclick = async () => {
+  const B = window.PsEngBuild;
+  const token = $("#build-token").value.trim();
+  const repo = $("#build-repo").value.trim();
+  const ref = $("#build-ref").value.trim() || "main";
+  const alvo = $("#build-alvo").value;
+  localStorage.setItem(B.LS_TOKEN, token); localStorage.setItem(B.LS_REPO, repo); localStorage.setItem(B.LS_REF, ref);
+  const st = $("#build-status"), link = $("#build-link");
+  link.innerHTML = "";
+  try {
+    st.textContent = "enviando projeto...";
+    const { buildId, runsUrl } = await B.dispatchBuild({ project, alvo, token, repo, ref });
+    st.textContent = `build ${buildId} enviado. Aguardando o GitHub iniciar o run...`;
+    const run = await B.watchBuild({ buildId, token, repo, onUpdate: (r) => {
+      st.textContent = `build ${buildId}: ${r.status}${r.conclusion ? " → " + r.conclusion : ""}`;
+    } });
+    if (run.conclusion === "success") {
+      st.textContent = `build ${buildId} concluído. O binário está em Artifacts do run.`;
+      link.innerHTML = `<a href="${run.html_url}" target="_blank" rel="noopener">Abrir o run e baixar ${alvo === "psp" ? "EBOOT.PBP" : "o ELF"}</a>`;
+    } else {
+      st.textContent = `build ${buildId} falhou (${run.conclusion}). Veja o log do run para o erro do compilador.`;
+      link.innerHTML = `<a href="${run.html_url}" target="_blank" rel="noopener">Abrir o run com o erro</a>`;
+    }
+  } catch (e) {
+    st.textContent = "erro: " + e.message;
+  }
+};
 })();
+

@@ -1,0 +1,77 @@
+# PsEng — compilar um projeto enviado pelo editor.
+#
+# Disparado pelo botão "Compilar" do editor (workflow_dispatch). O projeto vai no input
+# `projeto` como JSON comprimido com gzip e codificado em base64 (limite do GitHub: 65 535
+# caracteres por input). O binário final sai como artefato do run.
+#
+# ATENÇÃO: o repositório é público, então o conteúdo do projeto fica visível no log/inputs.
+
+name: PsEng — compilar projeto
+
+run-name: "Compilar ${{ inputs.build_id }} (${{ inputs.alvo }})"
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: "Identificador do build (gerado pelo editor)"
+        required: true
+        type: string
+      alvo:
+        description: "Plataforma"
+        required: true
+        type: choice
+        options: [psp, ps2]
+      projeto:
+        description: "project.json comprimido (gzip) e em base64"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  compilar:
+    name: Compilar ${{ inputs.alvo }} (${{ inputs.build_id }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Decodificar o projeto
+        env:
+          PROJETO: ${{ inputs.projeto }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$PROJETO" | base64 -d | gunzip > "$RUNNER_TEMP/project.json"
+          python3 -c "import json,sys; p=json.load(open(sys.argv[1])); assert p.get('format')=='psceng-project', 'não é um projeto PsEng'; print('projeto:', p.get('name'))" "$RUNNER_TEMP/project.json"
+
+      - name: Exportar código para ${{ inputs.alvo }}
+        env:
+          ALVO: ${{ inputs.alvo }}
+        run: |
+          set -euo pipefail
+          python3 psceng/cli/psceng.py export "$RUNNER_TEMP/project.json" --target "$ALVO" -o "$RUNNER_TEMP/saida"
+          ls "$RUNNER_TEMP/saida"
+
+      - name: make (EBOOT.PBP) com pspdev/pspdev
+        if: inputs.alvo == 'psp'
+        run: |
+          bash psceng/tests/sdk_make.sh "$RUNNER_TEMP/saida" pspdev/pspdev:latest
+          test -f "$RUNNER_TEMP/saida/EBOOT.PBP"
+
+      - name: make (ELF) com ps2dev/ps2dev
+        if: inputs.alvo == 'ps2'
+        run: |
+          bash psceng/tests/sdk_make.sh "$RUNNER_TEMP/saida" ps2dev/ps2dev:latest
+          ls "$RUNNER_TEMP/saida"/*.elf
+
+      - name: Publicar o binário
+        uses: actions/upload-artifact@v4
+        with:
+          name: PsEng-${{ inputs.build_id }}-${{ inputs.alvo }}
+          path: |
+            ${{ runner.temp }}/saida/EBOOT.PBP
+            ${{ runner.temp }}/saida/*.elf
+          if-no-files-found: error
+          retention-days: 14
